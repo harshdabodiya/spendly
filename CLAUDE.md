@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Spendly is a personal expense tracker (amounts in ₹) built as a step-by-step course project with Flask, Jinja2 templates, plain CSS, vanilla JS and SQLite. Much of the app is intentionally unbuilt: placeholder routes in `app.py` return strings like `"Add expense — coming in Step 7"`, and `database/db.py` is only a comment describing what Step 1 should contain. Implement steps only when asked; don't fill in other placeholders along the way.
+Spendly is a personal expense tracker (amounts in ₹) built as a step-by-step course project with Flask, Jinja2 templates, plain CSS, vanilla JS and SQLite. Much of the app is intentionally unbuilt: placeholder routes in `app.py` return strings like `"Add expense — coming in Step 7"`. Implement steps only when asked; don't fill in other placeholders along the way.
 
 ## Commands
 
@@ -29,9 +29,9 @@ source .venv/Scripts/activate                      # Git Bash
 
 ## Architecture
 
-- **`app.py`**: the only Python entry point; every route lives here. Working pages (`/`, `/register`, `/login`, `/terms`, `/privacy`) just `render_template`. Placeholder routes cover `/logout` (Step 3), `/profile` (Step 4) and `/expenses/add`, `/expenses/<id>/edit`, `/expenses/<id>/delete` (Steps 7–9).
-- **Database (planned, Step 1)**: `database/db.py` should provide `get_db()` (SQLite connection with `row_factory` and foreign keys enabled), `init_db()` (`CREATE TABLE IF NOT EXISTS`) and `seed_db()` (sample data). The database file `expense_tracker.db` is gitignored.
-- **Auth forms are front-end only so far**: `login.html` and `register.html` POST to `/login` and `/register` (fields `name`, `email`, `password`) and display an `error` variable in `.auth-error`, but those routes only accept GET. Adding POST handling is part of the course steps.
+- **`app.py`**: the only Python entry point; every route lives here. `/register` handles GET and POST; the other working pages (`/`, `/login`, `/terms`, `/privacy`) just `render_template`. Placeholder routes cover `/logout` (Step 3), `/profile` (Step 4) and `/expenses/add`, `/expenses/<id>/edit`, `/expenses/<id>/delete` (Steps 7–9).
+- **Database**: `database/db.py` provides `get_db()` (SQLite connection with `row_factory` and foreign keys enabled; the caller closes it), `init_db()` (`CREATE TABLE IF NOT EXISTS` for `users` and `expenses`), `create_user()` (hashes the password; raises `sqlite3.IntegrityError` if the email is taken) and `seed_db()` (sample data, only when `users` is empty). `app.py` calls `init_db()` and `seed_db()` on import. The database file `expense_tracker.db` is gitignored.
+- **Auth**: `POST /register` validates on the server, stores emails in lowercase and redirects to `/login?registered=1`, which shows a message in `.auth-success`. Errors are passed to the template as `error` and shown in `.auth-error`. Signing in is still front-end only: `login.html` POSTs to `/login`, but that route only accepts GET, and there are no sessions yet.
 - **Templates**: every page extends `templates/base.html`, which owns the navbar, footer (including links to `/terms` and `/privacy`) and these blocks: `title`, `head` (page-specific `<link>` tags), `content`, `scripts` (page-specific JS). Link with `url_for(...)`.
 - **CSS is split in two**:
   - `static/css/style.css` is global: design tokens in `:root` (`--ink*`, `--paper*`, `--accent` dark green, `--accent-2`, `--font-display` DM Serif Display, `--font-body` DM Sans, radii), plus navbar, buttons, auth pages, footer and the shared `.legal-*` styles used by both `terms.html` and `privacy.html`.
