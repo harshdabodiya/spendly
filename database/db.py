@@ -1,5 +1,81 @@
-# Students will write this file in Step 1 — Database Setup
-# This file should contain:
-#   get_db()   — returns a SQLite connection with row_factory and foreign keys enabled
-#   init_db()  — creates all tables using CREATE TABLE IF NOT EXISTS
-#   seed_db()  — inserts sample data for development
+import sqlite3
+from contextlib import closing
+from datetime import date, timedelta
+from pathlib import Path
+
+from werkzeug.security import generate_password_hash
+
+DB_PATH = Path(__file__).resolve().parent.parent / "expense_tracker.db"
+
+
+def get_db():
+    """Return a new SQLite connection. The caller is responsible for closing it."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    # SQLite leaves foreign keys off by default, and the setting is per connection.
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    """Create all tables if they don't exist yet."""
+    with closing(get_db()) as conn, conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                name          TEXT NOT NULL,
+                email         TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS expenses (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                amount      REAL NOT NULL,
+                category    TEXT NOT NULL,
+                date        TEXT NOT NULL,
+                description TEXT,
+                created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+
+
+def seed_db():
+    """Insert a demo user and sample expenses, unless users already exist."""
+    with closing(get_db()) as conn, conn:
+        if conn.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+            return
+
+        user_id = conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            ("Demo User", "demo@spendly.com", generate_password_hash("demo123")),
+        ).lastrowid
+
+        # (days ago, amount in ₹, category, description)
+        samples = [
+            (0, 250.00, "Food", "Lunch"),
+            (2, 120.00, "Transport", "Auto rickshaw"),
+            (4, 1450.00, "Bills", "Electricity bill"),
+            (7, 640.00, "Health", "Pharmacy"),
+            (10, 499.00, "Entertainment", "Movie tickets"),
+            (13, 1899.00, "Shopping", "T-shirt and jeans"),
+            (16, 860.50, "Food", "Groceries"),
+            (20, 300.00, "Other", "Birthday gift"),
+        ]
+        today = date.today()
+        conn.executemany(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            [
+                (user_id, amount, category, (today - timedelta(days=days)).isoformat(), description)
+                for days, amount, category, description in samples
+            ],
+        )
