@@ -1,6 +1,12 @@
-from flask import Flask, render_template
+import re
+import sqlite3
 
-from database.db import init_db, seed_db
+from flask import Flask, redirect, render_template, request, url_for
+
+from database.db import create_user, init_db, seed_db
+
+EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+MIN_PASSWORD_LENGTH = 8
 
 app = Flask(__name__)
 
@@ -17,14 +23,38 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    # SQLite's UNIQUE is case-sensitive, so store every email in lowercase.
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    error = None
+    if not name or not email or not password:
+        error = "All fields are required."
+    elif not EMAIL_PATTERN.fullmatch(email):
+        error = "Please enter a valid email address."
+    elif len(password) < MIN_PASSWORD_LENGTH:
+        error = f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+    else:
+        try:
+            create_user(name, email, password)
+        except sqlite3.IntegrityError:
+            error = "An account with this email already exists."
+
+    if error:
+        return render_template("register.html", error=error, name=name, email=email), 400
+
+    return redirect(url_for("login", registered=1))
 
 
 @app.route("/login")
 def login():
-    return render_template("login.html")
+    return render_template("login.html", registered=request.args.get("registered") == "1")
 
 
 @app.route("/terms")
