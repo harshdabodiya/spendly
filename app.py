@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+from datetime import date
 
 from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -9,6 +10,30 @@ from database.db import create_user, get_user_by_email, get_user_by_id, init_db,
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
+
+# Temporary: every user sees these same figures until the profile page
+# reads the expenses table.
+SAMPLE_SPENDING = {
+    "total": 6018.50,
+    "expense_count": 8,
+    "top_category": "Shopping",
+    "categories": [
+        {"name": "Shopping", "amount": 1899.00, "percent": 32},
+        {"name": "Bills", "amount": 1450.00, "percent": 24},
+        {"name": "Food", "amount": 1110.50, "percent": 18},
+        {"name": "Health", "amount": 640.00, "percent": 11},
+        {"name": "Entertainment", "amount": 499.00, "percent": 8},
+        {"name": "Other", "amount": 300.00, "percent": 5},
+        {"name": "Transport", "amount": 120.00, "percent": 2},
+    ],
+    "recent": [
+        {"date": "2026-12-24", "description": "Lunch", "category": "Food", "amount": 250.00},
+        {"date": "2026-12-22", "description": "Auto rickshaw", "category": "Transport", "amount": 120.00},
+        {"date": "2026-12-20", "description": "Electricity bill", "category": "Bills", "amount": 1450.00},
+        {"date": "2026-12-17", "description": "Pharmacy", "category": "Health", "amount": 640.00},
+        {"date": "2026-12-14", "description": "Movie tickets", "category": "Entertainment", "amount": 499.00},
+    ],
+}
 
 app = Flask(__name__)
 # The fallback is public, so set a real SECRET_KEY anywhere but local development.
@@ -40,19 +65,30 @@ def prevent_page_caching(response):
     return response
 
 
+@app.template_filter("display_date")
+def display_date(value):
+    """Format '2026-12-24' or '2026-12-24 10:23:00' as '24 Dec 2026'."""
+    day = date.fromisoformat(value[:10])
+    # %d would pad single-digit days with a zero, and %-d fails on Windows.
+    return f"{day.day} {day:%b %Y}"
+
+
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
 
 @app.route("/")
 def landing():
+    if g.user:
+        return redirect(url_for("profile"))
+
     return render_template("landing.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if g.user:
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if request.method == "GET":
         return render_template("register.html")
@@ -84,7 +120,7 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if request.method == "GET":
         return render_template("login.html", registered=request.args.get("registered") == "1")
@@ -101,13 +137,21 @@ def login():
 
     session.clear()
     session["user_id"] = user["id"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("landing"))
+
+
+@app.route("/profile")
+def profile():
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    return render_template("profile.html", spending=SAMPLE_SPENDING)
 
 
 @app.route("/terms")
@@ -123,11 +167,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
-
 
 @app.route("/expenses/add")
 def add_expense():
