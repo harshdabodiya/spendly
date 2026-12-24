@@ -1,0 +1,269 @@
+/* ------------------------------------------------------------------ */
+/* Profile page                                                        */
+/* ------------------------------------------------------------------ */
+
+.pf-page {
+    display: grid;
+    /* minmax(0, ...) lets long names and emails wrap instead of widening the page */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    max-width: 944px; /* 880px of content plus the side padding */
+    margin: 0 auto;
+    padding: 3rem 2rem 4rem;
+}
+
+/* Account header */
+
+.pf-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2rem;
+    background: var(--accent);
+    border-radius: var(--radius-lg);
+    color: var(--accent-light);
+}
+
+.pf-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 80px;
+    height: 80px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1;
+}
+
+.pf-identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pf-name {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--paper);
+    margin-bottom: 0.25rem;
+}
+
+.pf-since { font-size: 0.875rem; }
+
+/* Summary */
+
+.pf-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.pf-stat,
+.pf-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.pf-stat { padding: 1.5rem; }
+
+.pf-stat-label {
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.pf-stat-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.33;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Cards */
+
+.pf-card { padding: 1.5rem; }
+
+.pf-card-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin-bottom: 0.5rem;
+}
+
+/* Spending by category */
+
+.pf-categories { list-style: none; }
+
+.pf-category {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) 3rem 6rem;
+    align-items: center;
+    column-gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.pf-category:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.pf-category-name { font-weight: 500; }
+
+.pf-track {
+    height: 8px;
+    background: var(--border-soft);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.pf-bar {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+.pf-category-percent {
+    color: var(--ink-muted);
+    text-align: right;
+}
+
+.pf-category-amount {
+    font-weight: 500;
+    text-align: right;
+}
+
+/* Recent expenses */
+
+/* Wider than the card's content by the cell padding, so the text lines up with the title */
+.pf-table {
+    width: calc(100% + 1rem);
+    margin: 0 -0.5rem;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.pf-th {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-align: left;
+}
+
+.pf-th-amount { text-align: right; }
+
+.pf-row { border-bottom: 1px solid var(--border-soft); }
+.pf-row:last-child { border-bottom: none; }
+.pf-row:hover { background: var(--paper); }
+
+.pf-td { padding: 0.75rem 0.5rem; }
+
+.pf-td-date,
+.pf-td-category { color: var(--ink-muted); }
+
+.pf-td-date { white-space: nowrap; }
+
+.pf-td-description {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.pf-td-amount {
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .pf-page { padding: 1.5rem 1rem 3rem; }
+
+    .pf-header {
+        gap: 1rem;
+        padding: 1.5rem 1rem;
+    }
+
+    .pf-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 1.75rem;
+    }
+
+    .pf-name { font-size: 1.5rem; }
+
+    .pf-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf-stat-total { grid-column: 1 / -1; }
+
+    .pf-stat,
+    .pf-card { padding: 1rem; }
+
+    .pf-stat-value { font-size: 1.25rem; }
+    .pf-stat-total .pf-stat-value { font-size: 1.5rem; }
+
+    /* Name, percentage and amount on one line, with the bar below */
+    .pf-category {
+        grid-template-columns: minmax(0, 1fr) auto 6rem;
+        row-gap: 0.5rem;
+    }
+
+    .pf-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    /* Each expense becomes two lines: description and amount, date and category */
+    .pf-table,
+    .pf-table-body { display: block; }
+
+    .pf-table {
+        width: 100%;
+        margin: 0;
+    }
+
+    /* Hidden visually, but still read out by screen readers */
+    .pf-table-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .pf-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "description amount"
+            "date        category";
+        column-gap: 1rem;
+        padding: 0.75rem 0;
+    }
+
+    .pf-td { padding: 0; }
+
+    .pf-td-description { grid-area: description; }
+    .pf-td-amount { grid-area: amount; }
+
+    .pf-td-date {
+        grid-area: date;
+        font-size: 0.875rem;
+    }
+
+    .pf-td-category {
+        grid-area: category;
+        font-size: 0.875rem;
+        text-align: right;
+    }
+}

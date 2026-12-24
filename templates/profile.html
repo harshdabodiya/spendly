@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% macro rupees(amount) %}₹{{ "{:,.2f}".format(amount) }}{% endmacro %}
+
+{% block title %}Your profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="pf-page">
+
+    <header class="pf-header">
+        <span class="pf-avatar" aria-hidden="true">{{ g.user.name[0]|upper }}</span>
+        <div class="pf-identity">
+            <h1 class="pf-name">{{ g.user.name }}</h1>
+            <p>{{ g.user.email }}</p>
+            <p class="pf-since">Member since {{ g.user.created_at|display_date }}</p>
+        </div>
+    </header>
+
+    <section aria-label="Summary">
+        <dl class="pf-summary">
+            <div class="pf-stat pf-stat-total">
+                <dt class="pf-stat-label">Total spent</dt>
+                <dd class="pf-stat-value">{{ rupees(spending.total) }}</dd>
+            </div>
+            <div class="pf-stat">
+                <dt class="pf-stat-label">Expenses</dt>
+                <dd class="pf-stat-value">{{ spending.expense_count }}</dd>
+            </div>
+            <div class="pf-stat">
+                <dt class="pf-stat-label">Top category</dt>
+                <dd class="pf-stat-value">{{ spending.top_category }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="pf-card" aria-labelledby="pf-categories-title">
+        <h2 class="pf-card-title" id="pf-categories-title">Spending by category</h2>
+        <ul class="pf-categories">
+            {% for category in spending.categories %}
+            <li class="pf-category">
+                <span class="pf-category-name">{{ category.name }}</span>
+                <span class="pf-track" aria-hidden="true"><span class="pf-bar" style="width: {{ category.percent }}%"></span></span>
+                <span class="pf-category-percent">{{ category.percent }}%</span>
+                <span class="pf-category-amount">{{ rupees(category.amount) }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="pf-card" aria-labelledby="pf-recent-title">
+        <h2 class="pf-card-title" id="pf-recent-title">Recent expenses</h2>
+        {# The phone layout changes `display`, which can drop table semantics, so the roles are explicit. #}
+        <table class="pf-table" role="table" aria-labelledby="pf-recent-title">
+            <thead class="pf-table-head" role="rowgroup">
+                <tr role="row">
+                    <th class="pf-th" scope="col" role="columnheader">Date</th>
+                    <th class="pf-th" scope="col" role="columnheader">Description</th>
+                    <th class="pf-th" scope="col" role="columnheader">Category</th>
+                    <th class="pf-th pf-th-amount" scope="col" role="columnheader">Amount</th>
+                </tr>
+            </thead>
+            <tbody class="pf-table-body" role="rowgroup">
+                {% for expense in spending.recent %}
+                <tr class="pf-row" role="row">
+                    <td class="pf-td pf-td-date" role="cell">{{ expense.date|display_date }}</td>
+                    <td class="pf-td pf-td-description" role="cell">{{ expense.description }}</td>
+                    <td class="pf-td pf-td-category" role="cell">{{ expense.category }}</td>
+                    <td class="pf-td pf-td-amount" role="cell">{{ rupees(expense.amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+</div>
+
+{% endblock %}
