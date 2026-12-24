@@ -60,6 +60,18 @@ def create_user(name, email, password):
         ).lastrowid
 
 
+def get_user_by_email(email):
+    """Return the user with this email, or None. Pass the email in lowercase."""
+    with closing(get_db()) as conn:
+        return conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+
+def get_user_by_id(user_id):
+    """Return the user with this id, or None."""
+    with closing(get_db()) as conn:
+        return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
 def seed_db():
     """Insert a demo user and sample expenses, unless users already exist."""
     with closing(get_db()) as conn, conn:
