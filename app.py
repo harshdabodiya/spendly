@@ -6,34 +6,11 @@ from datetime import date
 from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from database import queries
 from database.db import create_user, get_user_by_email, get_user_by_id, init_db, seed_db
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
-
-# Temporary: every user sees these same figures until the profile page
-# reads the expenses table.
-SAMPLE_SPENDING = {
-    "total": 6018.50,
-    "expense_count": 8,
-    "top_category": "Shopping",
-    "categories": [
-        {"name": "Shopping", "amount": 1899.00, "percent": 32},
-        {"name": "Bills", "amount": 1450.00, "percent": 24},
-        {"name": "Food", "amount": 1110.50, "percent": 18},
-        {"name": "Health", "amount": 640.00, "percent": 11},
-        {"name": "Entertainment", "amount": 499.00, "percent": 8},
-        {"name": "Other", "amount": 300.00, "percent": 5},
-        {"name": "Transport", "amount": 120.00, "percent": 2},
-    ],
-    "recent": [
-        {"date": "2026-12-24", "description": "Lunch", "category": "Food", "amount": 250.00},
-        {"date": "2026-12-22", "description": "Auto rickshaw", "category": "Transport", "amount": 120.00},
-        {"date": "2026-12-20", "description": "Electricity bill", "category": "Bills", "amount": 1450.00},
-        {"date": "2026-12-17", "description": "Pharmacy", "category": "Health", "amount": 640.00},
-        {"date": "2026-12-14", "description": "Movie tickets", "category": "Entertainment", "amount": 499.00},
-    ],
-}
 
 app = Flask(__name__)
 # The fallback is public, so set a real SECRET_KEY anywhere but local development.
@@ -151,7 +128,15 @@ def profile():
     if g.user is None:
         return redirect(url_for("login"))
 
-    return render_template("profile.html", spending=SAMPLE_SPENDING)
+    user_id = g.user["id"]
+    user = queries.get_user_by_id(user_id)
+    transactions = queries.get_recent_transactions(user_id)
+    stats = queries.get_summary_stats(user_id)
+    categories = queries.get_category_breakdown(user_id)
+
+    return render_template(
+        "profile.html", user=user, stats=stats, transactions=transactions, categories=categories
+    )
 
 
 @app.route("/terms")
