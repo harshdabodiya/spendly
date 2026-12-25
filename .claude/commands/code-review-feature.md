@@ -2,7 +2,7 @@
 description: Runs parallel security and quality code 
   review for a specific Spendly feature. Pass the spec 
   name as argument e.g. /code-review-feature 03-login
-allowed-tools: Bash(git diff), Bash(git diff --staged)
+allowed-tools: Read, Bash(git diff --merge-base main), Bash(git ls-files --others --exclude-standard)
 ---
 
 Run the full code review pipeline for the feature 
@@ -14,12 +14,18 @@ If no argument is provided, stop immediately and say:
 
 ## Pre-flight Check
 
-Before invoking any subagents, collect the diff:
-- Run `git diff` for unstaged changes
-- Run `git diff --staged` for staged changes
-- Combine both into a single diff
+Before invoking any subagents, collect the changes:
+- Run `git diff --merge-base main` for everything changed 
+  since the branch left `main`: committed, staged and 
+  unstaged
+- Run `git ls-files --others --exclude-standard` to list 
+  new files Git doesn't track yet, and read each one that 
+  is text
+- Combine the diff and the full contents of the new files 
+  into a single diff, labelling each new file with its path
 
-If both are empty, stop immediately and say:
+If there is no diff and there are no new files, stop 
+immediately and say:
 "No changes detected. Implement the feature before 
 running code review."
 
@@ -28,7 +34,9 @@ running code review."
 ## Step 1: Parallel Review
 
 Invoke both subagents simultaneously with the same 
-context:
+context. Tell both to review the combined diff they are 
+given and not to rely on running `git diff` themselves, 
+because it misses committed work and new files.
 
 **spendly-security-reviewer** receives:
 - The combined diff from the pre-flight check

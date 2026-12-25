@@ -202,14 +202,11 @@ def test_landing_page_offers_sign_up_when_signed_out(client):
     assert len(by_class(page, "cta-section")) == 1
 
 
-def test_landing_page_hides_sign_up_but_keeps_video_when_signed_in(auth_client):
+def test_landing_page_redirects_signed_in_user_to_profile(auth_client):
     response = auth_client.get("/")
-    assert response.status_code == 200, "signed-in users should be able to open the landing page"
 
-    page = parse(response)
-    assert "Create free account" not in text_of(page)
-    assert by_class(page, "cta-section") == []
-    assert "See how it works" in [text_of(button) for button in page.iter("button")]
+    assert response.status_code == 302
+    assert response.location == "/profile"
 
 
 def test_login_while_signed_in_ignores_the_form(auth_client, user):

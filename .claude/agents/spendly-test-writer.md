@@ -25,34 +25,19 @@ Name files test_<feature>.py (e.g., test_login.py, test_expenses.py, test_db.py)
 Use descriptive test function names: test_<action>_<condition>_<expected_result>
 Group related tests in classes when it improves organization (e.g., class TestLogin:)
 Fixture Strategy
-Always define or reuse these standard fixtures:
+Reuse the fixtures in tests/conftest.py. Read that file first, and never redefine these names in a test file, because a local copy silently replaces the shared one:
 
-import pytest
-from app import app as flask_app
-from database.db import init_db
+- `temp_db` runs automatically and gives every test its own empty database by redirecting `db.DB_PATH`. Setting `DATABASE` in the app's config does nothing.
+- `client` is a signed-out test client.
+- `user` is a registered user's row (`test@example.com`, password `password123`) with no expenses.
+- `auth_client` is `client` signed in as `user`.
 
-@pytest.fixture
-def app():
-    flask_app.config.update({
-        'TESTING': True,
-        'DATABASE': ':memory:',  # isolated in-memory DB per test
-        'SECRET_KEY': 'test-secret',
-        'WTF_CSRF_ENABLED': False,
-    })
-    with flask_app.app_context():
-        init_db()
-        yield flask_app
+The demo user and its expenses are not in the test database, so insert the data each test needs. For a second user, call `db.create_user(name, email, password)`, which returns the new id.
 
-@pytest.fixture
-def client(app):
-    return app.test_client()
+Form fields: `POST /register` takes `name`, `email` and `password` (at least 8 characters). `POST /login` takes `email` and `password`.
 
-@pytest.fixture
-def auth_client(client):
-    """A test client that is already logged in."""
-    client.post('/register', data={'username': 'testuser', 'password': 'testpass'})
-    client.post('/login', data={'username': 'testuser', 'password': 'testpass'})
-    return client
+To check HTML by structure, use the helpers in tests/htmltree.py.
+
 Adapt fixtures to the actual Spendly API as it exists — do not assume helpers beyond what the task describes.
 
 What to Test — Coverage Checklist
@@ -76,7 +61,7 @@ Use abort() behavior expectations: e.g., a 404 from a missing expense ID
 Workflow
 Clarify the spec: If the feature description is ambiguous, ask 1–2 focused questions before writing tests. Do not invent behavior.
 Identify test scope: List all behaviors to test before writing any code.
-Write fixtures first: Define or reuse app, client, auth_client at the top of the file.
+Write fixtures first: Reuse the ones in tests/conftest.py, and add only feature-specific ones at the top of the file.
 Write tests systematically: Cover the checklist above for each behavior.
 Self-review: Before outputting, verify:
 Every test has at least one assert

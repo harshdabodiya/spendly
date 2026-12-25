@@ -1,4 +1,4 @@
-"""Tests for .claude/specs/04-profile-page-design.md."""
+"""Tests for .claude/specs/04-profile-page-design.md, with the real figures added in Step 5."""
 
 import re
 from contextlib import closing
@@ -9,7 +9,18 @@ import pytest
 from database import db
 from htmltree import by_class, parse, text_of
 
-# Largest first, as listed in the spec.
+EXPENSES = [
+    ("2026-12-24", 250.00, "Food", "Lunch"),
+    ("2026-12-22", 120.00, "Transport", "Auto rickshaw"),
+    ("2026-12-20", 1450.00, "Bills", "Electricity bill"),
+    ("2026-12-17", 640.00, "Health", "Pharmacy"),
+    ("2026-12-14", 499.00, "Entertainment", "Movie tickets"),
+    ("2026-12-11", 1899.00, "Shopping", "T-shirt and jeans"),
+    ("2026-12-08", 860.50, "Food", "Groceries"),
+    ("2026-12-04", 300.00, "Other", "Birthday gift"),
+]
+
+# Largest first: the totals of the expenses above.
 CATEGORIES = [
     ("Shopping", "₹1,899.00", 32),
     ("Bills", "₹1,450.00", 24),
@@ -26,12 +37,25 @@ RECENT = [
     ["20 Dec 2026", "Electricity bill", "Bills", "₹1,450.00"],
     ["17 Dec 2026", "Pharmacy", "Health", "₹640.00"],
     ["14 Dec 2026", "Movie tickets", "Entertainment", "₹499.00"],
+    ["11 Dec 2026", "T-shirt and jeans", "Shopping", "₹1,899.00"],
+    ["8 Dec 2026", "Groceries", "Food", "₹860.50"],
+    ["4 Dec 2026", "Birthday gift", "Other", "₹300.00"],
 ]
 
 
 @pytest.fixture
-def profile_page(auth_client):
-    """The parsed profile page of a user who has no expenses of their own."""
+def expenses(user):
+    """The expenses above, belonging to `user`."""
+    with closing(db.get_db()) as conn, conn:
+        conn.executemany(
+            "INSERT INTO expenses (user_id, date, amount, category, description) VALUES (?, ?, ?, ?, ?)",
+            [(user["id"], *expense) for expense in EXPENSES],
+        )
+
+
+@pytest.fixture
+def profile_page(auth_client, expenses):
+    """The parsed profile page of a user with the expenses above."""
     response = auth_client.get("/profile")
     assert response.status_code == 200
     return parse(response)
@@ -111,11 +135,11 @@ def test_profile_shows_name_as_heading_and_email(profile_page):
     assert "test@example.com" in text_of(profile_page)
 
 
-def test_profile_shows_join_date(auth_client, user):
+def test_profile_shows_join_month(auth_client, user):
     with closing(db.get_db()) as conn, conn:
         conn.execute("UPDATE users SET created_at = ? WHERE id = ?", ("2025-11-18 10:23:00", user["id"]))
 
-    assert "Member since 18 Nov 2025" in text_of(parse(auth_client.get("/profile")))
+    assert "Member since November 2025" in text_of(parse(auth_client.get("/profile")))
 
 
 def test_profile_avatar_is_first_letter_in_uppercase(client):
@@ -150,7 +174,7 @@ def test_profile_does_not_contain_password_hash(auth_client, user):
     assert user["password_hash"] not in response.get_data(as_text=True)
 
 
-# Sample spending
+# Spending
 
 
 def test_profile_sections_are_in_order(profile_page):
@@ -163,7 +187,7 @@ def test_profile_sections_are_in_order(profile_page):
 
 
 @pytest.mark.parametrize("card", ["Total spent ₹6,018.50", "Expenses 8", "Top category Shopping"])
-def test_profile_summary_shows_sample_figures(profile_page, card):
+def test_profile_summary_shows_figures(profile_page, card):
     assert card in text_of(profile_page)
 
 
@@ -215,7 +239,7 @@ def test_display_date_filter(app, value, expected):
 # Navbar link and styles
 
 
-@pytest.mark.parametrize("url", ["/", "/terms", "/privacy"])
+@pytest.mark.parametrize("url", ["/profile", "/terms", "/privacy"])
 def test_navbar_name_links_to_profile(auth_client, url):
     response = auth_client.get(url)
     assert response.status_code == 200, f"signed-in users should be able to open {url}"
