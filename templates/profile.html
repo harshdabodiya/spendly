@@ -10,6 +10,8 @@
 
 {% block content %}
 
+{% set no_expenses = "No expenses in this period." if period.start_date or period.end_date else "No expenses yet." %}
+
 <div class="pf-page">
 
     <header class="pf-header">
@@ -20,6 +22,41 @@
             <p class="pf-since">Member since {{ user.member_since }}</p>
         </div>
     </header>
+
+    <section class="pf-card" aria-label="Date filter">
+        <div class="pf-filter">
+            <ul class="pf-presets">
+                {% for preset in presets %}
+                <li><a class="pf-preset" href="{{ url_for('profile', **preset.dates) }}"{% if preset.label == active_preset %} aria-current="true"{% endif %}>{{ preset.label }}</a></li>
+                {% endfor %}
+            </ul>
+            <form class="pf-filter-form" method="get" action="{{ url_for('profile') }}">
+                <div class="pf-field">
+                    <label class="pf-label" for="start_date">Start date</label>
+                    <input class="form-input pf-date" type="date" id="start_date" name="start_date" value="{{ dates.start_date or '' }}">
+                </div>
+                <div class="pf-field">
+                    <label class="pf-label" for="end_date">End date</label>
+                    <input class="form-input pf-date" type="date" id="end_date" name="end_date" value="{{ dates.end_date or '' }}">
+                </div>
+                <button class="btn-primary pf-apply" type="submit">Apply</button>
+            </form>
+        </div>
+        {% if error %}
+        <div class="auth-error pf-filter-error">{{ error }}</div>
+        {% endif %}
+        <p class="pf-period">
+            {%- if period.start_date and period.end_date -%}
+            Showing {{ period.start_date|display_date }} – {{ period.end_date|display_date }}
+            {%- elif period.start_date -%}
+            Showing from {{ period.start_date|display_date }}
+            {%- elif period.end_date -%}
+            Showing up to {{ period.end_date|display_date }}
+            {%- else -%}
+            Showing all time
+            {%- endif -%}
+        </p>
+    </section>
 
     <section aria-label="Summary">
         <dl class="pf-summary">
@@ -52,7 +89,7 @@
             {% endfor %}
         </ul>
         {% else %}
-        <p>No expenses yet.</p>
+        <p>{{ no_expenses }}</p>
         {% endif %}
     </section>
 
@@ -81,7 +118,7 @@
             </tbody>
         </table>
         {% else %}
-        <p>No expenses yet.</p>
+        <p>{{ no_expenses }}</p>
         {% endif %}
     </section>
 

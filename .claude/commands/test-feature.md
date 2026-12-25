@@ -1,5 +1,8 @@
-description	Writes and runs tests for a specific Spendly feature. Pass the spec name as argument e.g. /test-feature 05-backend-connection
-allowed-tools	Bash(python -m pytest)
+---
+description: Writes and runs tests for a specific Spendly feature. Pass the spec name as argument e.g. /test-feature 05-backend-connection
+allowed-tools: Bash(python -m pytest)
+---
+
 Run the full testing pipeline for the feature specified in $ARGUMENTS.
 
 If no argument is provided, stop immediately and say: "Please provide a spec name. Usage: /test-feature e.g. /test-feature 05-backend-connection"

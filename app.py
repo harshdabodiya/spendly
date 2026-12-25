@@ -1,7 +1,7 @@
 import os
 import re
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -48,6 +48,27 @@ def display_date(value):
     day = date.fromisoformat(value[:10])
     # %d would pad single-digit days with a zero, and %-d fails on Windows.
     return f"{day.day} {day:%b %Y}"
+
+
+def parse_date(value):
+    """Return the date as 'YYYY-MM-DD', or None if value is empty.
+
+    Raises ValueError if value isn't a real date.
+    """
+    # fromisoformat also accepts forms like '20261210', which wouldn't compare correctly in SQL.
+    return date.fromisoformat(value).isoformat() if value else None
+
+
+def date_presets(today):
+    """Return the profile page's ready-made periods."""
+    return [
+        {"label": label, "dates": {"start_date": start and start.isoformat(), "end_date": end and end.isoformat()}}
+        for label, start, end in [
+            ("All time", None, None),
+            ("This month", today.replace(day=1), today),
+            ("Last 30 days", today - timedelta(days=29), today),
+        ]
+    ]
 
 
 # ------------------------------------------------------------------ #
@@ -128,15 +149,39 @@ def profile():
     if g.user is None:
         return redirect(url_for("login"))
 
-    user_id = g.user["id"]
-    user = queries.get_user_by_id(user_id)
-    transactions = queries.get_recent_transactions(user_id)
-    stats = queries.get_summary_stats(user_id)
-    categories = queries.get_category_breakdown(user_id)
+    error = None
+    dates = {}
+    for name in ("start_date", "end_date"):
+        typed = request.args.get(name, "").strip()
+        try:
+            dates[name] = parse_date(typed)
+        except ValueError:
+            dates[name] = typed
+            error = "Please enter valid dates."
 
-    return render_template(
-        "profile.html", user=user, stats=stats, transactions=transactions, categories=categories
+    if not error and dates["start_date"] and dates["end_date"] and dates["start_date"] > dates["end_date"]:
+        error = "The start date must be on or before the end date."
+
+    # After an error, the form keeps the dates but the figures cover all time.
+    period = {"start_date": None, "end_date": None} if error else dates
+    presets = date_presets(date.today())
+    # Two presets can cover the same period, so highlight only the first match.
+    active_preset = None if error else next((p["label"] for p in presets if p["dates"] == period), None)
+
+    user_id = g.user["id"]
+    page = render_template(
+        "profile.html",
+        user=queries.get_user_by_id(user_id),
+        stats=queries.get_summary_stats(user_id, **period),
+        transactions=queries.get_recent_transactions(user_id, **period),
+        categories=queries.get_category_breakdown(user_id, **period),
+        error=error,
+        dates=dates,
+        period=period,
+        presets=presets,
+        active_preset=active_preset,
     )
+    return page, 400 if error else 200
 
 
 @app.route("/terms")
