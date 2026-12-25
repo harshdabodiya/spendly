@@ -13,11 +13,11 @@
 <div class="pf-page">
 
     <header class="pf-header">
-        <span class="pf-avatar" aria-hidden="true">{{ g.user.name[0]|upper }}</span>
+        <span class="pf-avatar" aria-hidden="true">{{ user.name[0]|upper }}</span>
         <div class="pf-identity">
-            <h1 class="pf-name">{{ g.user.name }}</h1>
-            <p>{{ g.user.email }}</p>
-            <p class="pf-since">Member since {{ g.user.created_at|display_date }}</p>
+            <h1 class="pf-name">{{ user.name }}</h1>
+            <p>{{ user.email }}</p>
+            <p class="pf-since">Member since {{ user.member_since }}</p>
         </div>
     </header>
 
@@ -25,35 +25,40 @@
         <dl class="pf-summary">
             <div class="pf-stat pf-stat-total">
                 <dt class="pf-stat-label">Total spent</dt>
-                <dd class="pf-stat-value">{{ rupees(spending.total) }}</dd>
+                <dd class="pf-stat-value">{{ rupees(stats.total_spent) }}</dd>
             </div>
             <div class="pf-stat">
                 <dt class="pf-stat-label">Expenses</dt>
-                <dd class="pf-stat-value">{{ spending.expense_count }}</dd>
+                <dd class="pf-stat-value">{{ stats.transaction_count }}</dd>
             </div>
             <div class="pf-stat">
                 <dt class="pf-stat-label">Top category</dt>
-                <dd class="pf-stat-value">{{ spending.top_category }}</dd>
+                <dd class="pf-stat-value">{{ stats.top_category }}</dd>
             </div>
         </dl>
     </section>
 
     <section class="pf-card" aria-labelledby="pf-categories-title">
         <h2 class="pf-card-title" id="pf-categories-title">Spending by category</h2>
+        {% if categories %}
         <ul class="pf-categories">
-            {% for category in spending.categories %}
+            {% for category in categories %}
             <li class="pf-category">
                 <span class="pf-category-name">{{ category.name }}</span>
-                <span class="pf-track" aria-hidden="true"><span class="pf-bar" style="width: {{ category.percent }}%"></span></span>
-                <span class="pf-category-percent">{{ category.percent }}%</span>
+                <span class="pf-track" aria-hidden="true"><span class="pf-bar" style="width: {{ category.pct }}%"></span></span>
+                <span class="pf-category-percent">{{ category.pct }}%</span>
                 <span class="pf-category-amount">{{ rupees(category.amount) }}</span>
             </li>
             {% endfor %}
         </ul>
+        {% else %}
+        <p>No expenses yet.</p>
+        {% endif %}
     </section>
 
     <section class="pf-card" aria-labelledby="pf-recent-title">
         <h2 class="pf-card-title" id="pf-recent-title">Recent expenses</h2>
+        {% if transactions %}
         {# The phone layout changes `display`, which can drop table semantics, so the roles are explicit. #}
         <table class="pf-table" role="table" aria-labelledby="pf-recent-title">
             <thead class="pf-table-head" role="rowgroup">
@@ -65,7 +70,7 @@
                 </tr>
             </thead>
             <tbody class="pf-table-body" role="rowgroup">
-                {% for expense in spending.recent %}
+                {% for expense in transactions %}
                 <tr class="pf-row" role="row">
                     <td class="pf-td pf-td-date" role="cell">{{ expense.date|display_date }}</td>
                     <td class="pf-td pf-td-description" role="cell">{{ expense.description }}</td>
@@ -75,6 +80,9 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <p>No expenses yet.</p>
+        {% endif %}
     </section>
 
 </div>
