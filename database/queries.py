@@ -1,4 +1,7 @@
-"""Read-only queries behind the profile page. Nothing here depends on Flask."""
+"""Read-only queries behind the profile page. Nothing here depends on Flask.
+
+start_date and end_date are inclusive "YYYY-MM-DD" text. None means no limit on that side.
+"""
 
 from contextlib import closing
 from datetime import date
@@ -20,35 +23,39 @@ def get_user_by_id(user_id):
     return {"name": row["name"], "email": row["email"], "member_since": f"{joined:%B %Y}"}
 
 
-def get_recent_transactions(user_id, limit=10):
+def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     """Return the user's latest expenses as dicts, newest first."""
     with closing(get_db()) as conn:
         rows = conn.execute(
             """
             SELECT date, COALESCE(description, '') AS description, category, amount
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = :user_id
+              AND (:start_date IS NULL OR date >= :start_date)
+              AND (:end_date IS NULL OR date <= :end_date)
             ORDER BY date DESC, id DESC
-            LIMIT ?
+            LIMIT :limit
             """,
-            (user_id, limit),
+            {"user_id": user_id, "limit": limit, "start_date": start_date, "end_date": end_date},
         ).fetchall()
 
     return [dict(row) for row in rows]
 
 
-def get_summary_stats(user_id):
+def get_summary_stats(user_id, start_date=None, end_date=None):
     """Return the user's total_spent, transaction_count and top_category."""
     with closing(get_db()) as conn:
         rows = conn.execute(
             """
             SELECT category, SUM(amount) AS total, COUNT(*) AS expense_count
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = :user_id
+              AND (:start_date IS NULL OR date >= :start_date)
+              AND (:end_date IS NULL OR date <= :end_date)
             GROUP BY category
             ORDER BY ROUND(SUM(amount), 2) DESC, category
             """,
-            (user_id,),
+            {"user_id": user_id, "start_date": start_date, "end_date": end_date},
         ).fetchall()
 
     if not rows:
@@ -61,18 +68,20 @@ def get_summary_stats(user_id):
     }
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, start_date=None, end_date=None):
     """Return the user's spending per category as dicts, largest first."""
     with closing(get_db()) as conn:
         rows = conn.execute(
             """
             SELECT category, ROUND(SUM(amount), 2) AS total
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = :user_id
+              AND (:start_date IS NULL OR date >= :start_date)
+              AND (:end_date IS NULL OR date <= :end_date)
             GROUP BY category
             ORDER BY total DESC, category ASC
             """,
-            (user_id,),
+            {"user_id": user_id, "start_date": start_date, "end_date": end_date},
         ).fetchall()
 
     overall = sum(row["total"] for row in rows)

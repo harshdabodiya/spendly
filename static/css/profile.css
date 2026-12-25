@@ -97,6 +97,66 @@
     margin-bottom: 0.5rem;
 }
 
+/* Date filter */
+
+.pf-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.pf-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+}
+
+.pf-preset {
+    display: block;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    transition: border-color 0.2s;
+}
+
+.pf-preset:hover { border-color: var(--accent); }
+
+.pf-preset[aria-current] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+    font-weight: 500;
+}
+
+.pf-filter-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.pf-field { min-width: 0; }
+
+.pf-label {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.pf-date { min-width: 0; }
+
+.pf-filter-error { margin: 1rem 0 0; }
+
+.pf-period {
+    margin-top: 1rem;
+    font-weight: 500;
+}
+
 /* Spending by category */
 
 .pf-categories { list-style: none; }
@@ -211,6 +271,16 @@
 
     .pf-stat-value { font-size: 1.25rem; }
     .pf-stat-total .pf-stat-value { font-size: 1.5rem; }
+
+    /* Dates side by side, with the button below */
+    .pf-filter-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .pf-date { padding: 0.6rem 0.5rem; }
+    .pf-apply { grid-column: 1 / -1; }
 
     /* Name, percentage and amount on one line, with the bar below */
     .pf-category {
