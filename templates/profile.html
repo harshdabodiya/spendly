@@ -14,6 +14,10 @@
 
 <div class="pf-page">
 
+    {% if added %}
+    <div class="auth-success pf-added">Expense added.</div>
+    {% endif %}
+
     <header class="pf-header">
         <span class="pf-avatar" aria-hidden="true">{{ user.name[0]|upper }}</span>
         <div class="pf-identity">
@@ -21,6 +25,7 @@
             <p>{{ user.email }}</p>
             <p class="pf-since">Member since {{ user.member_since }}</p>
         </div>
+        <a class="pf-add" href="{{ url_for('add_expense') }}">Add expense</a>
     </header>
 
     <section class="pf-card" aria-label="Date filter">

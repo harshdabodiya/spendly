@@ -72,6 +72,21 @@ def get_user_by_id(user_id):
         return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
 
+def create_expense(user_id, amount, category, date, description):
+    """Insert an expense and return the new id.
+
+    date is "YYYY-MM-DD" text. Pass None for an empty description.
+    """
+    with closing(get_db()) as conn, conn:
+        return conn.execute(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, amount, category, date, description),
+        ).lastrowid
+
+
 def seed_db():
     """Insert a demo user and sample expenses, unless users already exist."""
     with closing(get_db()) as conn, conn:
