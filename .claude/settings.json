@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python\" -c \"\nimport sys, json, subprocess\ndata = json.load(sys.stdin.buffer)\nfile = data.get('tool_input', {}).get('file_path', '')\nif file.endswith('.py'):\n    subprocess.run([sys.executable, '-m', 'black', '--quiet', file])\n\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python\" -c \"\nimport sys, json, re\ndata = json.load(sys.stdin.buffer)\ncmd = data.get('tool_input', {}).get('command', '')\ndangerous = r'\\b(rm|rmdir|unlink|truncate|remove-item|clear-content|del|erase|rd|ri|clc)\\b'\nprotected = r'expense_tracker\\.db|\\.env\\b|\\bmigrations\\b'\nhit = re.search(protected, cmd, re.I)\nif hit and re.search(dangerous, cmd, re.I):\n    print('BLOCKED: Cannot run destructive command on protected file: ' + hit.group(), file=sys.stderr)\n    raise SystemExit(2)\n\""
+          }
+        ]
+      }
+    ]
+  }
+}

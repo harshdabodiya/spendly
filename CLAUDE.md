@@ -23,7 +23,10 @@ source .venv/Scripts/activate                      # Git Bash
 
 - `python3` on this machine is a Microsoft Store alias, not a real interpreter. Use `python` or `.venv/Scripts/python`.
 - Importing `app` creates and seeds the database, so tests must point `database.db.DB_PATH` at a temporary file before importing it. See `tests/test_backend_connection.py`.
-- No linter, formatter or build step is configured.
+- `black` is the formatter (pinned in `requirements.txt`, default settings). No linter or build step is configured.
+- `.claude/settings.json` defines two Claude Code hooks, both run with the `.venv` Python, so they fail (and the guard stops blocking) if `.venv` is missing:
+  - After `Write` or `Edit`, `black` reformats the whole file if it is a `.py` file. Read the file again before further edits.
+  - Before `Bash` or `PowerShell`, commands that contain both a delete word (`rm`, `del`, `Remove-Item`, ...) and `expense_tracker.db`, `.env` or `migrations` are blocked. It only matches text, so harmless commands can be blocked too.
 - Quick render check without a server: `.venv/Scripts/python -c "from app import app; print(app.test_client().get('/').status_code)"`.
 - A long-running server started from a Claude Code background task gets killed under memory pressure. To keep it up, start it in its own window: `Start-Process powershell -ArgumentList '-NoExit','-Command','.\.venv\Scripts\python.exe app.py'`.
 
