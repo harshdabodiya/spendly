@@ -20,8 +20,7 @@ def get_db():
 def init_db():
     """Create all tables if they don't exist yet."""
     with closing(get_db()) as conn, conn:
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id            INTEGER PRIMARY KEY AUTOINCREMENT,
                 name          TEXT NOT NULL,
@@ -29,10 +28,8 @@ def init_db():
                 password_hash TEXT NOT NULL,
                 created_at    TEXT NOT NULL DEFAULT (datetime('now'))
             )
-            """
-        )
-        conn.execute(
-            """
+            """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS expenses (
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -42,8 +39,7 @@ def init_db():
                 description TEXT,
                 created_at  TEXT NOT NULL DEFAULT (datetime('now'))
             )
-            """
-        )
+            """)
 
 
 def create_user(name, email, password):
@@ -116,7 +112,13 @@ def seed_db():
             VALUES (?, ?, ?, ?, ?)
             """,
             [
-                (user_id, amount, category, (today - timedelta(days=days)).isoformat(), description)
+                (
+                    user_id,
+                    amount,
+                    category,
+                    (today - timedelta(days=days)).isoformat(),
+                    description,
+                )
                 for days, amount, category, description in samples
             ],
         )

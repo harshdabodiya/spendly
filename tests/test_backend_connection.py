@@ -56,9 +56,13 @@ def profile_html(client, email="demo@spendly.com", password="demo123"):
 
 # ---------------------------- get_user_by_id ---------------------------- #
 
+
 def test_user_by_id():
     with closing(db.get_db()) as conn, conn:
-        conn.execute("UPDATE users SET created_at = '2026-01-05 10:23:00' WHERE id = ?", (DEMO_ID,))
+        conn.execute(
+            "UPDATE users SET created_at = '2026-01-05 10:23:00' WHERE id = ?",
+            (DEMO_ID,),
+        )
 
     # Exact equality also proves the password hash isn't returned.
     assert queries.get_user_by_id(DEMO_ID) == {
@@ -73,6 +77,7 @@ def test_user_by_id_unknown():
 
 
 # --------------------------- get_summary_stats --------------------------- #
+
 
 def test_summary_stats():
     assert queries.get_summary_stats(DEMO_ID) == {
@@ -95,13 +100,19 @@ def test_top_category_uses_total_not_count(new_user):
 
 # ------------------------ get_recent_transactions ------------------------ #
 
+
 def test_recent_transactions():
     transactions = queries.get_recent_transactions(DEMO_ID)
     dates = [t["date"] for t in transactions]
     assert len(transactions) == 8
     assert dates == sorted(dates, reverse=True)
-    assert all(set(t) == {"date", "description", "category", "amount"} for t in transactions)
-    assert (transactions[0]["description"], transactions[0]["amount"]) == ("Lunch", 250.00)
+    assert all(
+        set(t) == {"date", "description", "category", "amount"} for t in transactions
+    )
+    assert (transactions[0]["description"], transactions[0]["amount"]) == (
+        "Lunch",
+        250.00,
+    )
 
 
 def test_recent_transactions_without_expenses(new_user):
@@ -123,6 +134,7 @@ def test_recent_transactions_missing_description(new_user):
 
 # ------------------------ get_category_breakdown ------------------------- #
 
+
 def test_category_breakdown():
     assert queries.get_category_breakdown(DEMO_ID) == [
         {"name": "Shopping", "amount": 1899.00, "pct": 32},
@@ -142,7 +154,7 @@ def test_category_breakdown_without_expenses(new_user):
 @pytest.mark.parametrize(
     ("amounts", "expected"),
     [
-        ([100, 100, 100], [34, 33, 33]),          # rounds to 99
+        ([100, 100, 100], [34, 33, 33]),  # rounds to 99
         ([400, 176, 176, 248], [39, 25, 18, 18]),  # rounds to 101
     ],
 )
@@ -163,6 +175,7 @@ def test_tied_categories_agree_with_top_category(new_user):
 
 # ------------------------------ GET /profile ------------------------------ #
 
+
 def test_profile_requires_sign_in(client):
     response = client.get("/profile")
     assert response.status_code == 302
@@ -178,8 +191,14 @@ def test_profile_shows_seeded_data(client):
 
     descriptions = re.findall(r'pf-td-description" role="cell">([^<]*)<', html)
     assert descriptions == [
-        "Lunch", "Auto rickshaw", "Electricity bill", "Pharmacy",
-        "Movie tickets", "T-shirt and jeans", "Groceries", "Birthday gift",
+        "Lunch",
+        "Auto rickshaw",
+        "Electricity bill",
+        "Pharmacy",
+        "Movie tickets",
+        "T-shirt and jeans",
+        "Groceries",
+        "Birthday gift",
     ]
 
     percentages = re.findall(r'class="pf-category-percent">(\d+)%<', html)
@@ -201,8 +220,14 @@ def test_profile_shows_only_own_expenses(client, new_user):
     add_expense(new_user, 75, "Food", description="Private snack")
 
     html = profile_html(client, "new@example.com", "password123")
-    assert re.findall(r'class="pf-stat-value">([^<]*)<', html) == ["₹75.00", "1", "Food"]
-    assert re.findall(r'pf-td-description" role="cell">([^<]*)<', html) == ["Private snack"]
+    assert re.findall(r'class="pf-stat-value">([^<]*)<', html) == [
+        "₹75.00",
+        "1",
+        "Food",
+    ]
+    assert re.findall(r'pf-td-description" role="cell">([^<]*)<', html) == [
+        "Private snack"
+    ]
     assert re.findall(r'class="pf-category-percent">(\d+)%<', html) == ["100"]
 
     assert "Private snack" not in profile_html(flask_app.test_client())

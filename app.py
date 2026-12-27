@@ -7,12 +7,27 @@ from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from database import queries
-from database.db import create_expense, create_user, get_user_by_email, get_user_by_id, init_db, seed_db
+from database.db import (
+    create_expense,
+    create_user,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
 
-CATEGORIES = ("Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other")
+CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
 # [0-9] rather than \d, which also matches digits from other scripts.
 AMOUNT_PATTERN = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
 MIN_AMOUNT = 0.01
@@ -69,7 +84,13 @@ def parse_date(value):
 def date_presets(today):
     """Return the profile page's ready-made periods."""
     return [
-        {"label": label, "dates": {"start_date": start and start.isoformat(), "end_date": end and end.isoformat()}}
+        {
+            "label": label,
+            "dates": {
+                "start_date": start and start.isoformat(),
+                "end_date": end and end.isoformat(),
+            },
+        }
         for label, start, end in [
             ("All time", None, None),
             ("This month", today.replace(day=1), today),
@@ -81,6 +102,7 @@ def date_presets(today):
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/")
 def landing():
@@ -117,7 +139,10 @@ def register():
             error = "An account with this email already exists."
 
     if error:
-        return render_template("register.html", error=error, name=name, email=email), 400
+        return (
+            render_template("register.html", error=error, name=name, email=email),
+            400,
+        )
 
     return redirect(url_for("login", registered=1))
 
@@ -128,17 +153,29 @@ def login():
         return redirect(url_for("profile"))
 
     if request.method == "GET":
-        return render_template("login.html", registered=request.args.get("registered") == "1")
+        return render_template(
+            "login.html", registered=request.args.get("registered") == "1"
+        )
 
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
 
     if not email or not password:
-        return render_template("login.html", error="All fields are required.", email=email), 400
+        return (
+            render_template(
+                "login.html", error="All fields are required.", email=email
+            ),
+            400,
+        )
 
     user = get_user_by_email(email)
     if user is None or not check_password_hash(user["password_hash"], password):
-        return render_template("login.html", error="Invalid email or password.", email=email), 401
+        return (
+            render_template(
+                "login.html", error="Invalid email or password.", email=email
+            ),
+            401,
+        )
 
     session.clear()
     session["user_id"] = user["id"]
@@ -166,14 +203,23 @@ def profile():
             dates[name] = typed
             error = "Please enter valid dates."
 
-    if not error and dates["start_date"] and dates["end_date"] and dates["start_date"] > dates["end_date"]:
+    if (
+        not error
+        and dates["start_date"]
+        and dates["end_date"]
+        and dates["start_date"] > dates["end_date"]
+    ):
         error = "The start date must be on or before the end date."
 
     # After an error, the form keeps the dates but the figures cover all time.
     period = {"start_date": None, "end_date": None} if error else dates
     presets = date_presets(date.today())
     # Two presets can cover the same period, so highlight only the first match.
-    active_preset = None if error else next((p["label"] for p in presets if p["dates"] == period), None)
+    active_preset = (
+        None
+        if error
+        else next((p["label"] for p in presets if p["dates"] == period), None)
+    )
 
     user_id = g.user["id"]
     page = render_template(
@@ -198,7 +244,10 @@ def expense_error(expense, today):
         return "Amount, category and date are required."
 
     # Check the format first, because float() also accepts "nan", "inf" and "1e5".
-    if not AMOUNT_PATTERN.fullmatch(expense["amount"]) or not MIN_AMOUNT <= float(expense["amount"]) <= MAX_AMOUNT:
+    if (
+        not AMOUNT_PATTERN.fullmatch(expense["amount"])
+        or not MIN_AMOUNT <= float(expense["amount"]) <= MAX_AMOUNT
+    ):
         return f"Enter an amount from ₹{MIN_AMOUNT} to ₹{MAX_AMOUNT:,}, with up to two decimals."
 
     if expense["category"] not in CATEGORIES:
@@ -227,7 +276,10 @@ def add_expense():
     if request.method == "GET":
         expense = {"amount": "", "category": "", "date": today, "description": ""}
     else:
-        expense = {name: request.form.get(name, "").strip() for name in ("amount", "category", "date", "description")}
+        expense = {
+            name: request.form.get(name, "").strip()
+            for name in ("amount", "category", "date", "description")
+        }
         error = expense_error(expense, today)
         if error is None:
             create_expense(
@@ -272,6 +324,7 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):
