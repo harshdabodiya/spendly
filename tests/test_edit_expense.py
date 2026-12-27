@@ -191,7 +191,7 @@ def test_changes_are_saved_and_shown_on_profile(auth_client, expense_id):
         "Rent",
         "Bills",
         "₹300.75",
-        "Edit",
+        "Edit Delete",
     ]
 
 

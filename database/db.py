@@ -109,6 +109,15 @@ def update_expense(expense_id, user_id, amount, category, date, description):
         return cursor.rowcount == 1
 
 
+def delete_expense(expense_id, user_id):
+    """Delete this user's expense. Return False if it doesn't exist or isn't theirs."""
+    with closing(get_db()) as conn, conn:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?", (expense_id, user_id)
+        )
+        return cursor.rowcount == 1
+
+
 def seed_db():
     """Insert a demo user and sample expenses, unless users already exist."""
     with closing(get_db()) as conn, conn:

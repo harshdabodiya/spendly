@@ -158,7 +158,7 @@ def test_valid_expense_is_saved_and_shown_on_profile(auth_client, user):
         "Test lunch",
         "Food",
         "₹100.50",
-        "Edit",
+        "Edit Delete",
     ]
 
 
@@ -325,9 +325,3 @@ def test_profile_header_links_to_form(auth_client):
 @pytest.mark.parametrize("url", ["/profile", "/profile?added=0", "/profile?added=yes"])
 def test_profile_has_no_message_without_added(auth_client, url):
     assert by_class(parse(auth_client.get(url)), "auth-success") == []
-
-
-def test_delete_route_is_still_a_placeholder(auth_client):
-    response = auth_client.get("/expenses/1/delete")
-
-    assert "coming in Step 9" in response.get_data(as_text=True)

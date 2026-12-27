@@ -1,0 +1,41 @@
+/* ------------------------------------------------------------------ */
+/* Delete expense page                                                 */
+/* ------------------------------------------------------------------ */
+
+.de-details { margin-bottom: 1.25rem; }
+
+.de-detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.de-detail:first-child { padding-top: 0; }
+
+.de-label { color: var(--ink-muted); }
+
+.de-value {
+    min-width: 0;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.de-submit {
+    background: var(--danger);
+    transition: filter 0.2s;
+}
+
+/* Repeats the background because .btn-submit:hover would turn the button green */
+.de-submit:hover {
+    background: var(--danger);
+    filter: brightness(0.85);
+}
+
+.de-submit:focus-visible {
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+}
