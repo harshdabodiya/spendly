@@ -27,6 +27,9 @@ from database.db import (
     update_expense,
 )
 
+# Renamed because the delete_expense() route below would replace it.
+from database.db import delete_expense as delete_saved_expense
+
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
 
@@ -248,6 +251,7 @@ def profile():
         active_preset=active_preset,
         added=request.args.get("added") == "1",
         updated=request.args.get("updated") == "1",
+        deleted=request.args.get("deleted") == "1",
     )
     return page, 400 if error else 200
 
@@ -364,6 +368,25 @@ def edit_expense(id):
     return redirect(url_for("profile", updated=1))
 
 
+@app.route(
+    f"/expenses/<int(max={MAX_SQLITE_INTEGER}):id>/delete", methods=["GET", "POST"]
+)
+def delete_expense(id):
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    # As in edit_expense(), another user's expense looks the same as a missing one.
+    if request.method == "POST":
+        if not delete_saved_expense(id, g.user["id"]):
+            abort(404)
+        return redirect(url_for("profile", deleted=1))
+
+    expense = get_expense(id, g.user["id"])
+    if expense is None:
+        abort(404)
+    return render_template("delete_expense.html", expense=expense)
+
+
 @app.route("/analytics")
 def analytics():
     if g.user is None:
@@ -380,16 +403,6 @@ def terms():
 @app.route("/privacy")
 def privacy():
     return render_template("privacy.html")
-
-
-# ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
-# ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/delete")
-def delete_expense(id):
-    return "Delete expense — coming in Step 9"
 
 
 if __name__ == "__main__":

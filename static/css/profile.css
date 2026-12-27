@@ -269,10 +269,14 @@
     white-space: nowrap;
 }
 
-.pf-td-actions { text-align: right; }
+.pf-td-actions {
+    text-align: right;
+    white-space: nowrap;
+}
 
 /* The negative margin gives a larger click area without making the rows taller */
-.pf-edit {
+.pf-edit,
+.pf-delete {
     display: inline-block;
     padding: 0.5rem;
     margin: -0.5rem;
@@ -281,10 +285,18 @@
     font-weight: 500;
 }
 
-.pf-edit:hover { text-decoration: underline; }
+/* Leaves 1rem between the words, so the two click areas don't overlap */
+.pf-delete {
+    margin-left: 0.5rem;
+    color: var(--danger);
+}
 
-.pf-edit:focus-visible {
-    outline: 2px solid var(--accent);
+.pf-edit:hover,
+.pf-delete:hover { text-decoration: underline; }
+
+.pf-edit:focus-visible,
+.pf-delete:focus-visible {
+    outline: 2px solid currentColor;
     outline-offset: -2px;
 }
 
@@ -340,9 +352,12 @@
         grid-column: 1 / -1;
         grid-row: 2;
     }
+}
 
-    /* Each expense becomes two lines: description and amount, date and category.
-       The edit link sits to the right of both. */
+/* The table with both links needs more room than the rest of the page */
+@media (max-width: 700px) {
+    /* Each expense becomes three lines: description and amount, date and category,
+       then the links. */
     .pf-table,
     .pf-table-body { display: block; }
 
@@ -362,10 +377,11 @@
 
     .pf-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "description amount   actions"
-            "date        category actions";
+            "description amount"
+            "date        category"
+            "actions     actions";
         column-gap: 1rem;
         padding: 0.75rem 0;
     }
@@ -388,11 +404,15 @@
 
     .pf-td-actions {
         grid-area: actions;
-        align-self: center;
+        margin-top: 0.5rem;
     }
 
-    .pf-edit {
+    .pf-edit,
+    .pf-delete {
         padding: 0.75rem;
         margin: -0.75rem;
     }
+
+    /* Leaves 1.5rem between the words */
+    .pf-delete { margin-left: 0.75rem; }
 }

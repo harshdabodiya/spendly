@@ -639,12 +639,6 @@ class TestProfile:
             by_class(page, "pf-stat-value")[0]
         )
 
-    def test_profile_does_not_link_to_delete(self, auth_client, expense):
-        page = get_page(auth_client, "/profile")
-        hrefs = [a.get("href", "") for a in page.iter("a")]
-
-        assert [h for h in hrefs if re.search(r"/expenses/\d+/delete", h)] == []
-
     def test_profile_css_has_no_hex_colours(self):
         css = re.sub(
             r"/\*.*?\*/", "", PROFILE_CSS.read_text(encoding="utf-8"), flags=re.DOTALL
