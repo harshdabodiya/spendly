@@ -10,8 +10,21 @@ from database import db
 from htmltree import by_class, field, parse, text_of, texts_by_class
 
 TODAY = "2026-12-26"
-CATEGORIES = ["Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other"]
-VALID = {"amount": "100.50", "category": "Food", "date": "2026-12-20", "description": "Test lunch"}
+CATEGORIES = [
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+]
+VALID = {
+    "amount": "100.50",
+    "category": "Food",
+    "date": "2026-12-20",
+    "description": "Test lunch",
+}
 
 REQUIRED = "Amount, category and date are required."
 AMOUNT = "Enter an amount from ₹0.01 to ₹10,000,000, with up to two decimals."
@@ -37,12 +50,18 @@ def add(client, **changes):
 
 def saved_expenses():
     with closing(db.get_db()) as conn:
-        rows = conn.execute("SELECT user_id, amount, category, date, description FROM expenses ORDER BY id")
+        rows = conn.execute(
+            "SELECT user_id, amount, category, date, description FROM expenses ORDER BY id"
+        )
         return [dict(row) for row in rows]
 
 
 def selected_category(page):
-    [option] = [o for o in page.find(".//select[@name='category']").iter("option") if "selected" in o.attrib]
+    [option] = [
+        o
+        for o in page.find(".//select[@name='category']").iter("option")
+        if "selected" in o.attrib
+    ]
     return option.get("value")
 
 
@@ -90,14 +109,20 @@ def test_form_labels_every_field(auth_client):
         "date": "Date",
         "description": "Description (optional)",
     }
-    ids = {element.get("id") for tag in ("input", "select") for element in form.iter(tag)}
+    ids = {
+        element.get("id") for tag in ("input", "select") for element in form.iter(tag)
+    }
     assert ids == {"amount", "category", "date", "description"}
 
 
 def test_form_lists_categories_in_order(auth_client):
-    options = list(parse(auth_client.get("/expenses/add")).find(".//select").iter("option"))
+    options = list(
+        parse(auth_client.get("/expenses/add")).find(".//select").iter("option")
+    )
 
-    assert [(o.get("value"), text_of(o)) for o in options] == [("", "Choose a category")] + [(c, c) for c in CATEGORIES]
+    assert [(o.get("value"), text_of(o)) for o in options] == [
+        ("", "Choose a category")
+    ] + [(c, c) for c in CATEGORIES]
     assert not any("selected" in o.attrib for o in options)
 
 
@@ -128,7 +153,13 @@ def test_valid_expense_is_saved_and_shown_on_profile(auth_client, user):
     page = parse(auth_client.get(response.location))
     assert texts_by_class(page, "auth-success") == ["Expense added."]
     assert texts_by_class(page, "pf-stat-value") == ["₹100.50", "1", "Food"]
-    assert texts_by_class(page, "pf-td") == ["20 Dec 2026", "Test lunch", "Food", "₹100.50"]
+    assert texts_by_class(page, "pf-td") == [
+        "20 Dec 2026",
+        "Test lunch",
+        "Food",
+        "₹100.50",
+        "Edit",
+    ]
 
 
 def test_create_expense_returns_new_id(user):
@@ -136,7 +167,9 @@ def test_create_expense_returns_new_id(user):
     second = db.create_expense(user["id"], 20, "Bills", "2026-12-21", "Rent")
 
     with closing(db.get_db()) as conn:
-        assert [row["id"] for row in conn.execute("SELECT id FROM expenses ORDER BY id")] == [first, second]
+        assert [
+            row["id"] for row in conn.execute("SELECT id FROM expenses ORDER BY id")
+        ] == [first, second]
 
 
 @pytest.mark.parametrize(
@@ -167,7 +200,9 @@ def test_accepted_values(auth_client, name, typed, saved):
 def test_missing_description_is_not_shown_as_none(auth_client):
     add(auth_client, description="")
 
-    assert texts_by_class(parse(auth_client.get("/profile")), "pf-td-description") == [""]
+    assert texts_by_class(parse(auth_client.get("/profile")), "pf-td-description") == [
+        ""
+    ]
 
 
 # Errors
@@ -176,12 +211,30 @@ def test_missing_description_is_not_shown_as_none(auth_client):
 @pytest.mark.parametrize(
     "changes, error",
     [
-        *[({name: value}, REQUIRED) for name in ("amount", "category", "date") for value in ("", "  ")],
+        *[
+            ({name: value}, REQUIRED)
+            for name in ("amount", "category", "date")
+            for value in ("", "  ")
+        ],
         *[
             ({"amount": amount}, AMOUNT)
             for amount in (
-                "0", "0.00", "-5", "+5", "abc", "nan", "inf", "1e5", "1,000", "1.234", "5.", ".5", "1_000",
-                "10000000.01", "9" * 400, "५",
+                "0",
+                "0.00",
+                "-5",
+                "+5",
+                "abc",
+                "nan",
+                "inf",
+                "1e5",
+                "1,000",
+                "1.234",
+                "5.",
+                ".5",
+                "1_000",
+                "10000000.01",
+                "9" * 400,
+                "५",
             )
         ],
         ({"category": "food"}, CATEGORY),
@@ -234,7 +287,9 @@ def test_expense_is_not_on_another_users_profile(auth_client):
     add(auth_client)
     db.create_user("Other User", "other@example.com", "password123")
     auth_client.get("/logout")
-    auth_client.post("/login", data={"email": "other@example.com", "password": "password123"})
+    auth_client.post(
+        "/login", data={"email": "other@example.com", "password": "password123"}
+    )
 
     response = auth_client.get("/profile")
     assert response.status_code == 200
@@ -262,7 +317,9 @@ def test_html_in_description_is_escaped(auth_client):
 def test_profile_header_links_to_form(auth_client):
     [header] = by_class(parse(auth_client.get("/profile")), "pf-header")
 
-    assert [(text_of(link), link.get("href")) for link in header.iter("a")] == [("Add expense", "/expenses/add")]
+    assert [(text_of(link), link.get("href")) for link in header.iter("a")] == [
+        ("Add expense", "/expenses/add")
+    ]
 
 
 @pytest.mark.parametrize("url", ["/profile", "/profile?added=0", "/profile?added=yes"])
@@ -270,6 +327,7 @@ def test_profile_has_no_message_without_added(auth_client, url):
     assert by_class(parse(auth_client.get(url)), "auth-success") == []
 
 
-@pytest.mark.parametrize("action, step", [("edit", 8), ("delete", 9)])
-def test_other_expense_routes_are_still_placeholders(auth_client, action, step):
-    assert f"coming in Step {step}" in auth_client.get(f"/expenses/1/{action}").get_data(as_text=True)
+def test_delete_route_is_still_a_placeholder(auth_client):
+    response = auth_client.get("/expenses/1/delete")
+
+    assert "coming in Step 9" in response.get_data(as_text=True)

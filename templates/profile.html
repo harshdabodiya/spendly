@@ -16,6 +16,8 @@
 
     {% if added %}
     <div class="auth-success pf-added">Expense added.</div>
+    {% elif updated %}
+    <div class="auth-success pf-added">Expense updated.</div>
     {% endif %}
 
     <header class="pf-header">
@@ -109,6 +111,7 @@
                     <th class="pf-th" scope="col" role="columnheader">Description</th>
                     <th class="pf-th" scope="col" role="columnheader">Category</th>
                     <th class="pf-th pf-th-amount" scope="col" role="columnheader">Amount</th>
+                    <th class="pf-th pf-th-actions" scope="col" role="columnheader">Actions</th>
                 </tr>
             </thead>
             <tbody class="pf-table-body" role="rowgroup">
@@ -118,6 +121,7 @@
                     <td class="pf-td pf-td-description" role="cell">{{ expense.description }}</td>
                     <td class="pf-td pf-td-category" role="cell">{{ expense.category }}</td>
                     <td class="pf-td pf-td-amount" role="cell">{{ rupees(expense.amount) }}</td>
+                    <td class="pf-td pf-td-actions" role="cell"><a class="pf-edit" href="{{ url_for('edit_expense', id=expense.id) }}" aria-label="Edit {{ expense.description or expense.category }}">Edit</a></td>
                 </tr>
                 {% endfor %}
             </tbody>

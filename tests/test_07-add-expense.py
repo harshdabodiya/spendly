@@ -21,7 +21,15 @@ TODAY = "2026-03-15"
 YESTERDAY = "2026-03-14"
 TOMORROW = "2026-03-16"
 
-CATEGORIES = ["Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other"]
+CATEGORIES = [
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+]
 FIELDS = ("amount", "category", "date", "description")
 
 REQUIRED = "Amount, category and date are required."
@@ -31,7 +39,12 @@ BAD_DATE = "Please enter a valid date."
 FUTURE_DATE = "The date can't be in the future."
 LONG_DESCRIPTION = "Description must be 200 characters or fewer."
 
-VALID = {"amount": "100.50", "category": "Food", "date": TODAY, "description": "Test lunch"}
+VALID = {
+    "amount": "100.50",
+    "category": "Food",
+    "date": TODAY,
+    "description": "Test lunch",
+}
 
 PROFILE_CSS = Path(__file__).resolve().parent.parent / "static" / "css" / "profile.css"
 
@@ -76,7 +89,9 @@ def submit(client, **changes):
 
 def get_page(client, url):
     response = client.get(url)
-    assert response.status_code == 200, f"Expected 200 from {url}, got {response.status_code}"
+    assert (
+        response.status_code == 200
+    ), f"Expected 200 from {url}, got {response.status_code}"
     return parse(response)
 
 
@@ -92,11 +107,17 @@ def option_value(option):
 
 def selected_categories(page):
     """Return the values of the options marked as selected."""
-    return [option_value(o) for o in category_select(page).iter("option") if o.get("selected") is not None]
+    return [
+        option_value(o)
+        for o in category_select(page).iter("option")
+        if o.get("selected") is not None
+    ]
 
 
 def assert_redirects_to(response, expected):
-    assert response.status_code == 302, f"Expected a 302 redirect, got {response.status_code}"
+    assert (
+        response.status_code == 302
+    ), f"Expected a 302 redirect, got {response.status_code}"
     target = urlsplit(response.location)
     actual = target.path + (f"?{target.query}" if target.query else "")
     assert actual == expected, f"Expected a redirect to {expected}, got {actual}"
@@ -130,8 +151,14 @@ class TestRouteAndAccess:
     def test_get_signed_out_redirects_to_login(self, client):
         assert_redirects_to(client.get(URL), "/login")
 
-    @pytest.mark.parametrize("data", [VALID, {}, {**VALID, "amount": "abc"}], ids=["valid", "empty", "invalid"])
-    def test_post_signed_out_redirects_to_login_and_saves_nothing(self, client, user, data):
+    @pytest.mark.parametrize(
+        "data",
+        [VALID, {}, {**VALID, "amount": "abc"}],
+        ids=["valid", "empty", "invalid"],
+    )
+    def test_post_signed_out_redirects_to_login_and_saves_nothing(
+        self, client, user, data
+    ):
         response = client.post(URL, data={**data, "user_id": user["id"]})
 
         assert_redirects_to(response, "/login")
@@ -156,7 +183,9 @@ class TestForm:
         assert "Add an expense" in headings
 
     def test_form_posts_to_add_expense(self, auth_client):
-        forms = [f for f in get_page(auth_client, URL).iter("form") if f.get("action") == URL]
+        forms = [
+            f for f in get_page(auth_client, URL).iter("form") if f.get("action") == URL
+        ]
 
         assert len(forms) == 1, "Expected one form posting to /expenses/add"
         assert forms[0].get("method", "").upper() == "POST"
@@ -164,9 +193,16 @@ class TestForm:
     def test_every_field_has_a_visible_label(self, auth_client):
         page = get_page(auth_client, URL)
         labels = {label.get("for"): text_of(label) for label in page.iter("label")}
-        controls = [field(page, "amount"), category_select(page), field(page, "date"), field(page, "description")]
+        controls = [
+            field(page, "amount"),
+            category_select(page),
+            field(page, "date"),
+            field(page, "description"),
+        ]
 
-        assert all(control is not None for control in controls), "A form field is missing"
+        assert all(
+            control is not None for control in controls
+        ), "A form field is missing"
         assert [labels.get(control.get("id")) for control in controls] == [
             "Amount (₹)",
             "Category",
@@ -200,7 +236,9 @@ class TestForm:
         select = category_select(get_page(auth_client, URL))
         options = [(option_value(o), text_of(o)) for o in select.iter("option")]
 
-        assert options == [("", "Choose a category")] + [(name, name) for name in CATEGORIES]
+        assert options == [("", "Choose a category")] + [
+            (name, name) for name in CATEGORIES
+        ]
         assert select.get("required") is not None
 
     def test_new_form_starts_with_today_and_nothing_else(self, auth_client):
@@ -215,10 +253,18 @@ class TestForm:
     def test_form_has_submit_button_and_back_link_below(self, auth_client):
         page = get_page(auth_client, URL)
         form = next(f for f in page.iter("form") if f.get("action") == URL)
-        buttons = [text_of(b) for b in form.iter("button") if b.get("type", "submit") == "submit"]
-        buttons += [i.get("value") for i in form.iter("input") if i.get("type") == "submit"]
+        buttons = [
+            text_of(b)
+            for b in form.iter("button")
+            if b.get("type", "submit") == "submit"
+        ]
+        buttons += [
+            i.get("value") for i in form.iter("input") if i.get("type") == "submit"
+        ]
         elements = list(page.iter())
-        back = [a for a in links_to(page, "/profile") if text_of(a) == "Back to profile"]
+        back = [
+            a for a in links_to(page, "/profile") if text_of(a) == "Back to profile"
+        ]
 
         assert buttons == ["Add expense"]
         assert len(back) == 1, "Expected a 'Back to profile' link"
@@ -235,7 +281,11 @@ class TestForm:
         page = get_page(auth_client, URL)
 
         assert [e.tag for e in page.iter() if e.get("style") is not None] == []
-        assert [e.tag for e in page.iter() if any(name.startswith("on") for name in e.keys())] == []
+        assert [
+            e.tag
+            for e in page.iter()
+            if any(name.startswith("on") for name in e.keys())
+        ] == []
         assert [s for s in page.iter("script") if text_of(s)] == []
 
 
@@ -271,8 +321,13 @@ class TestSuccess:
         assert len(saved_expenses()) == 1
 
     def test_newly_registered_user_can_add_a_first_expense(self, client):
-        client.post("/register", data={"name": "New", "email": "new@example.com", "password": "password123"})
-        client.post("/login", data={"email": "new@example.com", "password": "password123"})
+        client.post(
+            "/register",
+            data={"name": "New", "email": "new@example.com", "password": "password123"},
+        )
+        client.post(
+            "/login", data={"email": "new@example.com", "password": "password123"}
+        )
         assert "No expenses yet." in text_of(get_page(client, "/profile"))
 
         row = assert_saved_one(submit(client))
@@ -285,8 +340,12 @@ class TestSuccess:
     def test_last_months_expense_follows_the_date_filter(self, auth_client):
         assert_saved_one(submit(auth_client, date="2026-02-10"))
 
-        that_day = get_page(auth_client, "/profile?start_date=2026-02-10&end_date=2026-02-10")
-        this_month = get_page(auth_client, f"/profile?start_date=2026-03-01&end_date={TODAY}")
+        that_day = get_page(
+            auth_client, "/profile?start_date=2026-02-10&end_date=2026-02-10"
+        )
+        this_month = get_page(
+            auth_client, f"/profile?start_date=2026-03-01&end_date={TODAY}"
+        )
 
         assert texts_by_class(that_day, "pf-td-description") == ["Test lunch"]
         assert texts_by_class(this_month, "pf-td-description") == []
@@ -308,24 +367,45 @@ class TestAcceptedValues:
 
     @pytest.mark.parametrize("category", CATEGORIES)
     def test_every_listed_category_is_accepted(self, auth_client, category):
-        assert assert_saved_one(submit(auth_client, category=category))["category"] == category
+        assert (
+            assert_saved_one(submit(auth_client, category=category))["category"]
+            == category
+        )
 
     @pytest.mark.parametrize("day", [TODAY, YESTERDAY, "2024-02-29"])
     def test_today_and_past_dates_are_accepted(self, auth_client, day):
         assert assert_saved_one(submit(auth_client, date=day))["date"] == day
 
     def test_date_is_saved_normalised(self, auth_client):
-        assert assert_saved_one(submit(auth_client, date="20260314"))["date"] == YESTERDAY
+        assert (
+            assert_saved_one(submit(auth_client, date="20260314"))["date"] == YESTERDAY
+        )
 
-    @pytest.mark.parametrize("description", ["x" * 200, "₹" * 200], ids=["ascii", "non-ascii"])
+    @pytest.mark.parametrize(
+        "description", ["x" * 200, "₹" * 200], ids=["ascii", "non-ascii"]
+    )
     def test_200_character_description_is_accepted(self, auth_client, description):
-        assert assert_saved_one(submit(auth_client, description=description))["description"] == description
+        assert (
+            assert_saved_one(submit(auth_client, description=description))[
+                "description"
+            ]
+            == description
+        )
 
     @pytest.mark.parametrize("description", ["", "   "], ids=["empty", "spaces"])
-    def test_empty_description_is_stored_as_null_and_shown_blank(self, auth_client, description):
-        assert assert_saved_one(submit(auth_client, description=description))["description"] is None
+    def test_empty_description_is_stored_as_null_and_shown_blank(
+        self, auth_client, description
+    ):
+        assert (
+            assert_saved_one(submit(auth_client, description=description))[
+                "description"
+            ]
+            is None
+        )
 
-        assert texts_by_class(get_page(auth_client, "/profile"), "pf-td-description") == [""]
+        assert texts_by_class(
+            get_page(auth_client, "/profile"), "pf-td-description"
+        ) == [""]
 
     def test_omitted_description_is_stored_as_null(self, auth_client):
         data = {name: VALID[name] for name in ("amount", "category", "date")}
@@ -395,7 +475,9 @@ class TestRejectedValues:
         assert field(page, "description").get("value") == "Test lunch"
 
     @pytest.mark.parametrize("category", ["food", "FOOD", "Groceries", "Food, Bills"])
-    def test_unlisted_category_is_rejected_and_other_values_kept(self, auth_client, category):
+    def test_unlisted_category_is_rejected_and_other_values_kept(
+        self, auth_client, category
+    ):
         page = assert_rejected(submit(auth_client, category=category), BAD_CATEGORY)
 
         assert field(page, "amount").get("value") == "100.50"
@@ -425,7 +507,9 @@ class TestRejectedValues:
     def test_long_description_is_rejected_and_kept(self, auth_client, length):
         description = "x" * length
 
-        page = assert_rejected(submit(auth_client, description=description), LONG_DESCRIPTION)
+        page = assert_rejected(
+            submit(auth_client, description=description), LONG_DESCRIPTION
+        )
 
         assert field(page, "description").get("value") == description
         assert field(page, "amount").get("value") == "100.50"
@@ -453,10 +537,14 @@ class TestSafety:
 
         assert row["user_id"] == user["id"]
 
-    def test_another_users_profile_does_not_show_the_expense(self, app, auth_client, other_user):
+    def test_another_users_profile_does_not_show_the_expense(
+        self, app, auth_client, other_user
+    ):
         assert_saved_one(submit(auth_client))
         other_client = app.test_client()
-        other_client.post("/login", data={"email": "other@example.com", "password": "password123"})
+        other_client.post(
+            "/login", data={"email": "other@example.com", "password": "password123"}
+        )
 
         page = get_page(other_client, "/profile")
 
@@ -473,7 +561,10 @@ class TestSafety:
 
     @pytest.mark.parametrize("typed", ["<b>hi</b>", '"><script>alert(1)</script>'])
     def test_html_in_description_is_escaped_on_the_profile(self, auth_client, typed):
-        assert assert_saved_one(submit(auth_client, description=typed))["description"] == typed
+        assert (
+            assert_saved_one(submit(auth_client, description=typed))["description"]
+            == typed
+        )
 
         response = auth_client.get("/profile")
 
@@ -483,7 +574,10 @@ class TestSafety:
     def test_sql_in_description_is_saved_as_plain_text(self, auth_client):
         typed = "x'); DROP TABLE expenses; --"
 
-        assert assert_saved_one(submit(auth_client, description=typed))["description"] == typed
+        assert (
+            assert_saved_one(submit(auth_client, description=typed))["description"]
+            == typed
+        )
 
 
 class TestProfile:
@@ -495,7 +589,9 @@ class TestProfile:
         assert len(links) == 1, "Expected one 'Add expense' link on the profile"
         assert any(name.startswith("pf-") for name in links[0].get("class", "").split())
         # In the account header, so it comes before the figures.
-        assert elements.index(links[0]) < elements.index(by_class(page, "pf-stat-value")[0])
+        assert elements.index(links[0]) < elements.index(
+            by_class(page, "pf-stat-value")[0]
+        )
 
     def test_navbar_does_not_link_to_add_expense(self, auth_client):
         navs = list(get_page(auth_client, "/profile").iter("nav"))
@@ -516,17 +612,21 @@ class TestProfile:
         messages = by_class(page, "auth-success")
 
         assert [text_of(m) for m in messages] == ["Expense added."]
-        assert elements.index(messages[0]) < elements.index(by_class(page, "pf-stat-value")[0])
+        assert elements.index(messages[0]) < elements.index(
+            by_class(page, "pf-stat-value")[0]
+        )
 
-    def test_no_links_to_edit_or_delete(self, auth_client):
+    def test_no_links_to_delete(self, auth_client):
         assert_saved_one(submit(auth_client))
         page = get_page(auth_client, "/profile")
 
         hrefs = [a.get("href", "") for a in page.iter("a")]
-        assert [h for h in hrefs if re.search(r"/expenses/\d+/(edit|delete)", h)] == []
+        assert [h for h in hrefs if re.search(r"/expenses/\d+/delete", h)] == []
 
     def test_profile_css_has_no_hex_colours(self):
-        css = re.sub(r"/\*.*?\*/", "", PROFILE_CSS.read_text(encoding="utf-8"), flags=re.DOTALL)
+        css = re.sub(
+            r"/\*.*?\*/", "", PROFILE_CSS.read_text(encoding="utf-8"), flags=re.DOTALL
+        )
 
         assert re.findall(r":[^;{}]*#[0-9a-fA-F]{3,8}\b[^;{}]*;", css) == []
 
@@ -540,7 +640,14 @@ class TestCreateExpense:
 
         assert [row["id"] for row in rows] == [first, second]
         assert [
-            (row["user_id"], row["amount"], row["category"], row["date"], row["description"]) for row in rows
+            (
+                row["user_id"],
+                row["amount"],
+                row["category"],
+                row["date"],
+                row["description"],
+            )
+            for row in rows
         ] == [
             (user["id"], 12.5, "Food", YESTERDAY, "First"),
             (user["id"], 20, "Bills", TODAY, None),

@@ -68,7 +68,11 @@ def sign_in_as(client, name, email="someone@example.com"):
 
 
 def category_section_text(page):
-    return text_of(page).partition("Spending by category")[2].partition("Recent expenses")[0]
+    return (
+        text_of(page)
+        .partition("Spending by category")[2]
+        .partition("Recent expenses")[0]
+    )
 
 
 # Access and redirects
@@ -82,7 +86,9 @@ def test_profile_redirects_signed_out_visitor_to_login(client):
 
 
 def test_login_redirects_to_profile(client, user):
-    response = client.post("/login", data={"email": user["email"], "password": "password123"})
+    response = client.post(
+        "/login", data={"email": user["email"], "password": "password123"}
+    )
 
     assert response.status_code == 302
     assert response.location == "/profile"
@@ -98,7 +104,8 @@ def test_auth_pages_redirect_signed_in_user_to_profile(auth_client, url):
 
 def test_register_post_redirects_signed_in_user_without_creating_account(auth_client):
     response = auth_client.post(
-        "/register", data={"name": "New User", "email": "new@example.com", "password": "secret-8"}
+        "/register",
+        data={"name": "New User", "email": "new@example.com", "password": "secret-8"},
     )
 
     assert response.status_code == 302
@@ -137,7 +144,10 @@ def test_profile_shows_name_as_heading_and_email(profile_page):
 
 def test_profile_shows_join_month(auth_client, user):
     with closing(db.get_db()) as conn, conn:
-        conn.execute("UPDATE users SET created_at = ? WHERE id = ?", ("2025-11-18 10:23:00", user["id"]))
+        conn.execute(
+            "UPDATE users SET created_at = ? WHERE id = ?",
+            ("2025-11-18 10:23:00", user["id"]),
+        )
 
     assert "Member since November 2025" in text_of(parse(auth_client.get("/profile")))
 
@@ -180,13 +190,21 @@ def test_profile_does_not_contain_password_hash(auth_client, user):
 def test_profile_sections_are_in_order(profile_page):
     text = text_of(profile_page)
     positions = [
-        text.index(label) for label in ("Member since", "Total spent", "Spending by category", "Recent expenses")
+        text.index(label)
+        for label in (
+            "Member since",
+            "Total spent",
+            "Spending by category",
+            "Recent expenses",
+        )
     ]
 
     assert positions == sorted(positions)
 
 
-@pytest.mark.parametrize("card", ["Total spent ₹6,018.50", "Expenses 8", "Top category Shopping"])
+@pytest.mark.parametrize(
+    "card", ["Total spent ₹6,018.50", "Expenses 8", "Top category Shopping"]
+)
 def test_profile_summary_shows_figures(profile_page, card):
     assert card in text_of(profile_page)
 
@@ -194,11 +212,15 @@ def test_profile_summary_shows_figures(profile_page, card):
 def test_profile_lists_categories_from_largest_to_smallest(profile_page):
     names = "|".join(name for name, _, _ in CATEGORIES)
 
-    assert re.findall(names, category_section_text(profile_page)) == [name for name, _, _ in CATEGORIES]
+    assert re.findall(names, category_section_text(profile_page)) == [
+        name for name, _, _ in CATEGORIES
+    ]
 
 
 @pytest.mark.parametrize("name, amount, percent", CATEGORIES)
-def test_profile_category_shows_amount_and_percent_as_text(profile_page, name, amount, percent):
+def test_profile_category_shows_amount_and_percent_as_text(
+    profile_page, name, amount, percent
+):
     names = "|".join(other for other, _, _ in CATEGORIES)
     row = re.split(names, category_section_text(profile_page).partition(name)[2])[0]
 
@@ -207,7 +229,9 @@ def test_profile_category_shows_amount_and_percent_as_text(profile_page, name, a
 
 def test_profile_bar_widths_match_percentages(profile_page):
     # Bar widths are the only inline styles the spec allows.
-    styles = [element.get("style") for element in profile_page.iter() if element.get("style")]
+    styles = [
+        element.get("style") for element in profile_page.iter() if element.get("style")
+    ]
     widths = [re.fullmatch(r"\s*width:\s*(\d+)%;?\s*", style)[1] for style in styles]
 
     assert [int(width) for width in widths] == [percent for _, _, percent in CATEGORIES]
@@ -217,8 +241,14 @@ def test_profile_recent_expenses_table(profile_page):
     table = profile_page.find(".//table")
     rows = [[text_of(cell) for cell in row.iter("td")] for row in table.iter("tr")]
 
-    assert [text_of(cell) for cell in table.iter("th")] == ["Date", "Description", "Category", "Amount"]
-    assert [row for row in rows if row] == RECENT
+    assert [text_of(cell) for cell in table.iter("th")] == [
+        "Date",
+        "Description",
+        "Category",
+        "Amount",
+        "Actions",
+    ]
+    assert [row for row in rows if row] == [[*row, "Edit"] for row in RECENT]
 
 
 # Date filter
@@ -245,11 +275,15 @@ def test_navbar_name_links_to_profile(auth_client, url):
     assert response.status_code == 200, f"signed-in users should be able to open {url}"
 
     links = by_class(parse(response), "nav-user")
-    assert [(link.tag, link.get("href"), text_of(link)) for link in links] == [("a", "/profile", "Test User")]
+    assert [(link.tag, link.get("href"), text_of(link)) for link in links] == [
+        ("a", "/profile", "Test User")
+    ]
 
 
 def test_profile_loads_its_own_stylesheet(profile_page):
-    assert "/static/css/profile.css" in [link.get("href") for link in profile_page.iter("link")]
+    assert "/static/css/profile.css" in [
+        link.get("href") for link in profile_page.iter("link")
+    ]
 
 
 def test_profile_css_has_no_hex_colours(app):

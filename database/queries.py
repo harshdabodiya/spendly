@@ -20,7 +20,11 @@ def get_user_by_id(user_id):
         return None
 
     joined = date.fromisoformat(row["created_at"][:10])
-    return {"name": row["name"], "email": row["email"], "member_since": f"{joined:%B %Y}"}
+    return {
+        "name": row["name"],
+        "email": row["email"],
+        "member_since": f"{joined:%B %Y}",
+    }
 
 
 def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
@@ -28,7 +32,7 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     with closing(get_db()) as conn:
         rows = conn.execute(
             """
-            SELECT date, COALESCE(description, '') AS description, category, amount
+            SELECT id, date, COALESCE(description, '') AS description, category, amount
             FROM expenses
             WHERE user_id = :user_id
               AND (:start_date IS NULL OR date >= :start_date)
@@ -36,7 +40,12 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
             ORDER BY date DESC, id DESC
             LIMIT :limit
             """,
-            {"user_id": user_id, "limit": limit, "start_date": start_date, "end_date": end_date},
+            {
+                "user_id": user_id,
+                "limit": limit,
+                "start_date": start_date,
+                "end_date": end_date,
+            },
         ).fetchall()
 
     return [dict(row) for row in rows]

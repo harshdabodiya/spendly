@@ -20,8 +20,7 @@ def get_db():
 def init_db():
     """Create all tables if they don't exist yet."""
     with closing(get_db()) as conn, conn:
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id            INTEGER PRIMARY KEY AUTOINCREMENT,
                 name          TEXT NOT NULL,
@@ -29,10 +28,8 @@ def init_db():
                 password_hash TEXT NOT NULL,
                 created_at    TEXT NOT NULL DEFAULT (datetime('now'))
             )
-            """
-        )
-        conn.execute(
-            """
+            """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS expenses (
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -42,8 +39,7 @@ def init_db():
                 description TEXT,
                 created_at  TEXT NOT NULL DEFAULT (datetime('now'))
             )
-            """
-        )
+            """)
 
 
 def create_user(name, email, password):
@@ -87,6 +83,32 @@ def create_expense(user_id, amount, category, date, description):
         ).lastrowid
 
 
+def get_expense(expense_id, user_id):
+    """Return this user's expense, or None if it doesn't exist or isn't theirs."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT * FROM expenses WHERE id = ? AND user_id = ?", (expense_id, user_id)
+        ).fetchone()
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update this user's expense. Return False if it doesn't exist or isn't theirs.
+
+    date is "YYYY-MM-DD" text. Pass None for an empty description.
+    """
+    with closing(get_db()) as conn, conn:
+        cursor = conn.execute(
+            """
+            UPDATE expenses
+            SET amount = ?, category = ?, date = ?, description = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (amount, category, date, description, expense_id, user_id),
+        )
+        # Counts the matched row even if its values stay the same.
+        return cursor.rowcount == 1
+
+
 def seed_db():
     """Insert a demo user and sample expenses, unless users already exist."""
     with closing(get_db()) as conn, conn:
@@ -116,7 +138,13 @@ def seed_db():
             VALUES (?, ?, ?, ?, ?)
             """,
             [
-                (user_id, amount, category, (today - timedelta(days=days)).isoformat(), description)
+                (
+                    user_id,
+                    amount,
+                    category,
+                    (today - timedelta(days=days)).isoformat(),
+                    description,
+                )
                 for days, amount, category, description in samples
             ],
         )

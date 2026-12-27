@@ -244,7 +244,8 @@
     text-align: left;
 }
 
-.pf-th-amount { text-align: right; }
+.pf-th-amount,
+.pf-th-actions { text-align: right; }
 
 .pf-row { border-bottom: 1px solid var(--border-soft); }
 .pf-row:last-child { border-bottom: none; }
@@ -266,6 +267,25 @@
     font-weight: 500;
     text-align: right;
     white-space: nowrap;
+}
+
+.pf-td-actions { text-align: right; }
+
+/* The negative margin gives a larger click area without making the rows taller */
+.pf-edit {
+    display: inline-block;
+    padding: 0.5rem;
+    margin: -0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.pf-edit:hover { text-decoration: underline; }
+
+.pf-edit:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 /* Responsive */
@@ -321,7 +341,8 @@
         grid-row: 2;
     }
 
-    /* Each expense becomes two lines: description and amount, date and category */
+    /* Each expense becomes two lines: description and amount, date and category.
+       The edit link sits to the right of both. */
     .pf-table,
     .pf-table-body { display: block; }
 
@@ -341,10 +362,10 @@
 
     .pf-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas:
-            "description amount"
-            "date        category";
+            "description amount   actions"
+            "date        category actions";
         column-gap: 1rem;
         padding: 0.75rem 0;
     }
@@ -363,5 +384,15 @@
         grid-area: category;
         font-size: 0.875rem;
         text-align: right;
+    }
+
+    .pf-td-actions {
+        grid-area: actions;
+        align-self: center;
+    }
+
+    .pf-edit {
+        padding: 0.75rem;
+        margin: -0.75rem;
     }
 }
