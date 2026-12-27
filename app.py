@@ -50,13 +50,24 @@ MAX_DESCRIPTION_LENGTH = 200
 # Larger ids make sqlite3 raise OverflowError.
 MAX_SQLITE_INTEGER = 2**63 - 1
 
+# Railway sets this variable on every deployment.
+IN_PRODUCTION = "RAILWAY_ENVIRONMENT_NAME" in os.environ
+
 app = Flask(__name__)
-# The fallback is public, so set a real SECRET_KEY anywhere but local development.
-app.secret_key = os.environ.get("SECRET_KEY") or "dev-only-insecure-key"
+app.secret_key = os.environ.get("SECRET_KEY")
+if not app.secret_key:
+    # The fallback is public, so anyone could forge a sign-in with it.
+    if IN_PRODUCTION:
+        raise RuntimeError("Set SECRET_KEY to a long random value.")
+    app.secret_key = "dev-only-insecure-key"
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# Browsers may not send Secure cookies over http, which local development uses.
+app.config["SESSION_COOKIE_SECURE"] = IN_PRODUCTION
 
 init_db()
-seed_db()
+if not IN_PRODUCTION:
+    # The demo user's password is public.
+    seed_db()
 
 
 @app.before_request

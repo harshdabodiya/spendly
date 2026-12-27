@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date, timedelta
@@ -5,7 +6,9 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
-DB_PATH = Path(__file__).resolve().parent.parent / "expense_tracker.db"
+# Railway sets this variable when a volume is attached. Files elsewhere are lost on each deploy.
+DB_DIR = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH") or Path(__file__).parent.parent
+DB_PATH = Path(DB_DIR).resolve() / "expense_tracker.db"
 
 
 def get_db():
