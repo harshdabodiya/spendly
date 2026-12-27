@@ -83,6 +83,32 @@ def create_expense(user_id, amount, category, date, description):
         ).lastrowid
 
 
+def get_expense(expense_id, user_id):
+    """Return this user's expense, or None if it doesn't exist or isn't theirs."""
+    with closing(get_db()) as conn:
+        return conn.execute(
+            "SELECT * FROM expenses WHERE id = ? AND user_id = ?", (expense_id, user_id)
+        ).fetchone()
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update this user's expense. Return False if it doesn't exist or isn't theirs.
+
+    date is "YYYY-MM-DD" text. Pass None for an empty description.
+    """
+    with closing(get_db()) as conn, conn:
+        cursor = conn.execute(
+            """
+            UPDATE expenses
+            SET amount = ?, category = ?, date = ?, description = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (amount, category, date, description, expense_id, user_id),
+        )
+        # Counts the matched row even if its values stay the same.
+        return cursor.rowcount == 1
+
+
 def seed_db():
     """Insert a demo user and sample expenses, unless users already exist."""
     with closing(get_db()) as conn, conn:

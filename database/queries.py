@@ -32,7 +32,7 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     with closing(get_db()) as conn:
         rows = conn.execute(
             """
-            SELECT date, COALESCE(description, '') AS description, category, amount
+            SELECT id, date, COALESCE(description, '') AS description, category, amount
             FROM expenses
             WHERE user_id = :user_id
               AND (:start_date IS NULL OR date >= :start_date)

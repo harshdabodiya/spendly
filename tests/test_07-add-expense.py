@@ -616,12 +616,12 @@ class TestProfile:
             by_class(page, "pf-stat-value")[0]
         )
 
-    def test_no_links_to_edit_or_delete(self, auth_client):
+    def test_no_links_to_delete(self, auth_client):
         assert_saved_one(submit(auth_client))
         page = get_page(auth_client, "/profile")
 
         hrefs = [a.get("href", "") for a in page.iter("a")]
-        assert [h for h in hrefs if re.search(r"/expenses/\d+/(edit|delete)", h)] == []
+        assert [h for h in hrefs if re.search(r"/expenses/\d+/delete", h)] == []
 
     def test_profile_css_has_no_hex_colours(self):
         css = re.sub(

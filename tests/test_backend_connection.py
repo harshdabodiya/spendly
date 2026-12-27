@@ -107,7 +107,8 @@ def test_recent_transactions():
     assert len(transactions) == 8
     assert dates == sorted(dates, reverse=True)
     assert all(
-        set(t) == {"date", "description", "category", "amount"} for t in transactions
+        set(t) == {"id", "date", "description", "category", "amount"}
+        for t in transactions
     )
     assert (transactions[0]["description"], transactions[0]["amount"]) == (
         "Lunch",

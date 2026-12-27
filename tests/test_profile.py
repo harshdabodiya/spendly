@@ -246,8 +246,9 @@ def test_profile_recent_expenses_table(profile_page):
         "Description",
         "Category",
         "Amount",
+        "Actions",
     ]
-    assert [row for row in rows if row] == RECENT
+    assert [row for row in rows if row] == [[*row, "Edit"] for row in RECENT]
 
 
 # Date filter

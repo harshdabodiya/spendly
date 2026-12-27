@@ -3,17 +3,28 @@ import re
 import sqlite3
 from datetime import date, timedelta
 
-from flask import Flask, g, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    abort,
+    g,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash
 
 from database import queries
 from database.db import (
     create_expense,
     create_user,
+    get_expense,
     get_user_by_email,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
 )
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -33,6 +44,8 @@ AMOUNT_PATTERN = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
 MIN_AMOUNT = 0.01
 MAX_AMOUNT = 10_000_000
 MAX_DESCRIPTION_LENGTH = 200
+# Larger ids make sqlite3 raise OverflowError.
+MAX_SQLITE_INTEGER = 2**63 - 1
 
 app = Flask(__name__)
 # The fallback is public, so set a real SECRET_KEY anywhere but local development.
@@ -234,6 +247,7 @@ def profile():
         presets=presets,
         active_preset=active_preset,
         added=request.args.get("added") == "1",
+        updated=request.args.get("updated") == "1",
     )
     return page, 400 if error else 200
 
@@ -266,41 +280,88 @@ def expense_error(expense, today):
     return None
 
 
-@app.route("/expenses/add", methods=["GET", "POST"])
-def add_expense():
-    if g.user is None:
-        return redirect(url_for("login"))
+def submitted_expense():
+    """Return the expense form's fields as typed, without surrounding spaces."""
+    return {
+        name: request.form.get(name, "").strip()
+        for name in ("amount", "category", "date", "description")
+    }
 
-    today = date.today().isoformat()
-    error = None
-    if request.method == "GET":
-        expense = {"amount": "", "category": "", "date": today, "description": ""}
-    else:
-        expense = {
-            name: request.form.get(name, "").strip()
-            for name in ("amount", "category", "date", "description")
-        }
-        error = expense_error(expense, today)
-        if error is None:
-            create_expense(
-                g.user["id"],
-                float(expense["amount"]),
-                expense["category"],
-                parse_date(expense["date"]),
-                expense["description"] or None,
-            )
-            return redirect(url_for("profile", added=1))
 
+def expense_values(expense):
+    """Convert an expense that passed expense_error() to the values to save."""
+    return {
+        "amount": float(expense["amount"]),
+        "category": expense["category"],
+        "date": parse_date(expense["date"]),
+        "description": expense["description"] or None,
+    }
+
+
+def expense_form(expense, today, error=None, expense_id=None):
+    """Return the add form, or the edit form if expense_id is given, and its status."""
     page = render_template(
-        "add_expense.html",
+        "expense_form.html",
         error=error,
         expense=expense,
+        expense_id=expense_id,
         today=today,
         categories=CATEGORIES,
         max_amount=MAX_AMOUNT,
         max_description_length=MAX_DESCRIPTION_LENGTH,
     )
     return page, 400 if error else 200
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    today = date.today().isoformat()
+    if request.method != "POST":  # HEAD must only read, like GET
+        blank = {"amount": "", "category": "", "date": today, "description": ""}
+        return expense_form(blank, today)
+
+    expense = submitted_expense()
+    error = expense_error(expense, today)
+    if error:
+        return expense_form(expense, today, error)
+
+    create_expense(g.user["id"], **expense_values(expense))
+    return redirect(url_for("profile", added=1))
+
+
+@app.route(
+    f"/expenses/<int(max={MAX_SQLITE_INTEGER}):id>/edit", methods=["GET", "POST"]
+)
+def edit_expense(id):
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    # Another user's expense looks the same as a missing one, so ids can't be probed.
+    saved = get_expense(id, g.user["id"])
+    if saved is None:
+        abort(404)
+
+    today = date.today().isoformat()
+    if request.method != "POST":  # HEAD must only read, like GET
+        expense = {
+            "amount": f"{saved['amount']:.2f}",
+            "category": saved["category"],
+            "date": saved["date"],
+            "description": saved["description"] or "",
+        }
+        return expense_form(expense, today, expense_id=id)
+
+    expense = submitted_expense()
+    error = expense_error(expense, today)
+    if error:
+        return expense_form(expense, today, error, expense_id=id)
+
+    if not update_expense(id, g.user["id"], **expense_values(expense)):
+        abort(404)
+    return redirect(url_for("profile", updated=1))
 
 
 @app.route("/analytics")
@@ -324,11 +385,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-
-@app.route("/expenses/<int:id>/edit")
-def edit_expense(id):
-    return "Edit expense — coming in Step 8"
 
 
 @app.route("/expenses/<int:id>/delete")
